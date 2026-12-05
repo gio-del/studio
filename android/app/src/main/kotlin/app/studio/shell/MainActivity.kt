@@ -19,6 +19,8 @@ import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
+import android.content.pm.PackageManager
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 
@@ -32,6 +34,7 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_TODAY = "open_today"
+        private const val REQ_NOTIFICATIONS = 2
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -88,6 +91,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         StreakWidgetProvider.requestUpdate(this)
+        ReminderWorker.ensureScheduled(this)
     }
 
     @Deprecated("Deprecated in Java")
@@ -179,12 +183,40 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menu.add(0, 1, 0, R.string.menu_change)
+        menu.add(0, 2, 1, R.string.menu_reminder).isCheckable = true
         return true
+    }
+
+    override fun onPrepareOptionsMenu(menu: Menu): Boolean {
+        menu.findItem(2)?.isChecked = Settings(this).remindersOn
+        return super.onPrepareOptionsMenu(menu)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != REQ_NOTIFICATIONS) return
+        if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+            ReminderWorker.setEnabled(this, true)
+        } else {
+            Toast.makeText(this, R.string.reminder_denied, Toast.LENGTH_LONG).show()
+        }
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         if (item.itemId == 1) {
             startActivityForResult(Intent(this, SetupActivity::class.java), 1)
+            return true
+        }
+        if (item.itemId == 2) {
+            if (Settings(this).remindersOn) {
+                ReminderWorker.setEnabled(this, false)
+            } else if (ReminderWorker.canNotify(this)) {
+                ReminderWorker.setEnabled(this, true)
+            } else {
+                // il permesso si chiede solo ora che l'owner accende l'opzione
+                requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIFICATIONS)
+            }
             return true
         }
         return super.onOptionsItemSelected(item)

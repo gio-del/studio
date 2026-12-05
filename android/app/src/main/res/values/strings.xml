@@ -5,6 +5,10 @@
     <string name="setup_hint">https://…</string>
     <string name="setup_save">Continua</string>
     <string name="setup_checking">Controllo…</string>
+    <string name="menu_reminder">Promemoria</string>
+    <string name="reminder_channel">Promemoria studio</string>
+    <string name="reminder_title">Studio: %1$s, %2$d min</string>
+    <string name="reminder_denied">Senza il permesso per le notifiche il promemoria resta spento.</string>
     <string name="menu_change">Cambia indirizzo</string>
     <string name="error_title">Non riesco a raggiungere il server</string>
     <string name="error_text">Controlla la connessione e riprova.</string>

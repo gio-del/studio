@@ -7,10 +7,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.webkit.CookieManager
 import android.widget.RemoteViews
-import java.net.HttpURLConnection
-import java.net.URL
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -29,7 +26,6 @@ class StreakWidgetProvider : AppWidgetProvider() {
     companion object {
         private const val MEDIUM_MIN_WIDTH_DP = 180
         private const val MEDIUM_MIN_HEIGHT_DP = 100
-        private const val MAX_BODY = 512 * 1024
 
         /** Aggiorna tutti i widget (all'apertura dell'app e dopo «Fatto»): scarica il dato in un thread e ridisegna. */
         fun requestUpdate(context: Context) {
@@ -43,7 +39,7 @@ class StreakWidgetProvider : AppWidgetProvider() {
             val app = context.applicationContext
             Thread {
                 try {
-                    fetchAndStore(app)
+                    OverviewSync.fetchAndStore(app)
                     val manager = AppWidgetManager.getInstance(app)
                     render(app, manager, manager.getAppWidgetIds(ComponentName(app, StreakWidgetProvider::class.java)))
                 } catch (e: Exception) {
@@ -52,42 +48,6 @@ class StreakWidgetProvider : AppWidgetProvider() {
                     pending?.finish()
                 }
             }.start()
-        }
-
-        /** GET /api/overview con il cookie di sessione della WebView. Qualunque errore: si segna il fallimento e resta l'ultimo dato. */
-        private fun fetchAndStore(context: Context) {
-            val store = WidgetStore(context)
-            val base = Settings(context).serverUrl
-            if (base == null) { store.markFailed(); return }
-            var conn: HttpURLConnection? = null
-            try {
-                val cookie = CookieManager.getInstance().getCookie(base)
-                if (cookie.isNullOrEmpty()) { store.markFailed(); return }
-                conn = URL(base + "api/overview").openConnection() as HttpURLConnection
-                conn.instanceFollowRedirects = false
-                conn.connectTimeout = 10_000
-                conn.readTimeout = 10_000
-                conn.setRequestProperty("Cookie", cookie)
-                conn.setRequestProperty("Accept", "application/json")
-                if (conn.responseCode != 200) { store.markFailed(); return }
-                val body = conn.inputStream.use { readLimited(it) }.toString(Charsets.UTF_8)
-                if (StreakParser.parse(body) == null) store.markFailed() else store.save(body, System.currentTimeMillis())
-            } catch (e: Exception) {
-                store.markFailed()
-            } finally {
-                conn?.disconnect()
-            }
-        }
-
-        private fun readLimited(input: java.io.InputStream): ByteArray {
-            val out = java.io.ByteArrayOutputStream()
-            val buf = ByteArray(8192)
-            while (out.size() < MAX_BODY) {
-                val n = input.read(buf)
-                if (n < 0) break
-                out.write(buf, 0, n)
-            }
-            return out.toByteArray()
         }
 
         fun render(context: Context, manager: AppWidgetManager, ids: IntArray) {
