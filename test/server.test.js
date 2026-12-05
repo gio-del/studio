@@ -66,7 +66,7 @@ test('panoramica e area: solo aree dal nome valido, link non sicuri senza url', 
   // il widget della serie: solo aggiunte, i campi esistenti restano (lun 9 nov: studio oggi, senza calendario nessun riposo)
   assert.deepStrictEqual(ov.streakWeek.days.map((d) => `${d.date}:${d.state}:${d.today}`), ['2026-11-09:studio:true', ...['10', '11', '12', '13', '14', '15'].map((n) => `2026-11-${n}:vuoto:false`)]);
   assert.strictEqual(ov.streakWeek.todayDone, true);
-  assert.deepStrictEqual(Object.keys(ov), ['date', 'week', 'streak', 'streakWeek', 'lastSession', 'missedYesterday', 'areas', 'verifyDue', 'focus', 'later', 'gapsTotal', 'firstGaps', 'schedeDaRileggere', 'session'], 'campi esistenti con lo stesso nome, uno solo in più');
+  assert.deepStrictEqual(Object.keys(ov), ['date', 'week', 'streak', 'streakWeek', 'lastSession', 'missedYesterday', 'todayPlan', 'areas', 'verifyDue', 'focus', 'later', 'gapsTotal', 'firstGaps', 'schedeDaRileggere', 'session'], 'campi esistenti con lo stesso nome, uno solo in più');
   assert.deepStrictEqual(ov.lastSession, { date: '2026-11-09', area: 'sistemi', days: 0 }, 'riga più recente (a parità di data l\'ultima del file)');
   const algo = ov.areas[0];
   assert.deepStrictEqual([algo.done, algo.total, algo.week, algo.next.text], [1, 5, 1, 'Array e stringhe']);
@@ -230,6 +230,17 @@ test('oggi: area del calendario, altrimenti la più ferma; nomi leggibili; manif
   ov = await (await call('GET', '/api/overview', null, c)).json();
   assert.strictEqual(ov.focus.plannedToday, 120);
   assert.strictEqual(ov.focus.doneToday, 30);
+  assert.deepStrictEqual(ov.todayPlan, [{ area: 'sistemi', time: '08:00', minutes: 30 }, { area: 'algoritmi', time: '19:00', minutes: 60 }], 'voci di oggi in ordine d\'ora, area sconosciuta esclusa');
+  fs.writeFileSync(path.join(dir, 'progressi.md'), '- 2026-11-09 | algoritmi | Array | ok | 120 min\n');
+  ov = await (await call('GET', '/api/overview', null, c)).json();
+  assert.deepStrictEqual(ov.todayPlan, [], 'Fatto per oggi: nessuna voce');
+  fs.writeFileSync(path.join(dir, 'progressi.md'), '- 2026-11-09 | algoritmi | Array | ok | 30 min\n- 2026-11-02 | algoritmi | vecchio | ok | 99 min\n');
+  fs.writeFileSync(path.join(dir, 'calendario.md'), '- sistemi | mar | 08:00 | 30\n');
+  ov = await (await call('GET', '/api/overview', null, c)).json();
+  assert.deepStrictEqual(ov.todayPlan, [], 'oggi è riposo');
+  fs.rmSync(path.join(dir, 'calendario.md'));
+  ov = await (await call('GET', '/api/overview', null, c)).json();
+  assert.deepStrictEqual(ov.todayPlan, [], 'senza calendario');
   const a = await (await call('GET', '/api/area/algoritmi', null, c)).json();
   assert.strictEqual(a.title, 'Algoritmi');
   assert.ok(a.resources.length > 0);
