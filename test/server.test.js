@@ -830,3 +830,19 @@ test('panoramica: il JSON di /api/overview sulla fixture non cambia', async (t) 
   if (process.env.UPDATE_SNAPSHOT) fs.writeFileSync(file, JSON.stringify(ov, null, 2) + '\n');
   assert.deepStrictEqual(ov, JSON.parse(fs.readFileSync(file, 'utf8')));
 });
+
+test('statistiche: areaLoad, ore per area contro il calendario (4 settimane)', async (t) => {
+  const { call, login, dir } = await start(t); // oggi lun 2026-11-09
+  const c = await login();
+  const load = async () => (await (await call('GET', '/api/stats', null, c)).json()).areaLoad;
+  fs.writeFileSync(path.join(dir, 'progressi.md'), [
+    '- 2026-11-09 | algoritmi | a | ok | 60 min', '- 2026-10-20 | algoritmi | a | ok | 30 min', '- 2026-10-19 | sistemi | a | ok | 40 min',
+    '- 2026-10-05 | sistemi | a | ok | 99 min', ''].join('\n')); // l'ultima è fuori dalle 4 settimane
+  fs.writeFileSync(path.join(dir, 'segnalazioni.md'), '- 2026-11-09 12:00 | sistemi | fatto | [passo: Parte 1, Settimana 1, x] 50 min\n');
+  fs.rmSync(path.join(dir, 'calendario.md'), { force: true });
+  assert.deepStrictEqual(await load(), [{ area: 'algoritmi', done: 90, planned: 0 }, { area: 'sistemi', done: 40, planned: 0 }], 'senza calendario: planned 0, `fatto` in attesa non conta');
+  fs.writeFileSync(path.join(dir, 'calendario.md'), '- algoritmi | lun,mar | 09:00 | 60\n- sistemi | gio | 10:00 | 30\n- inventata | lun | 11:00 | 30\n');
+  assert.deepStrictEqual(await load(), [{ area: 'algoritmi', done: 90, planned: 480 }, { area: 'sistemi', done: 40, planned: 120 }]);
+  fs.writeFileSync(path.join(dir, 'calendario.md'), '<script>fuori formato\n');
+  assert.deepStrictEqual((await load()).map((e) => e.planned), [0, 0]);
+});

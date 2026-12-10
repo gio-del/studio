@@ -611,6 +611,26 @@ test('interfaccia: login, pagine, telefono, tocchi ripetuti, XSS, segnalazione',
   assert.match(await text(), /Questa settimana/);
   assert.match(await text(), /Ore per settimana/);
   assert.strictEqual(await ev('document.querySelectorAll("main [style]").length >= 0 && document.querySelectorAll(".weeks:not(.lc) .bar").length'), 8);
+  {
+    // Ore per area: con 2 aree appare, con «indietro» solo per l'area sotto la metà del previsto
+    const dd = new Date(); const today = `${dd.getFullYear()}-${String(dd.getMonth() + 1).padStart(2, '0')}-${String(dd.getDate()).padStart(2, '0')}`;
+    const keepProg = fs.existsSync(path.join(dir, 'progressi.md')) ? fs.readFileSync(path.join(dir, 'progressi.md'), 'utf8') : null;
+    const keepCal = fs.existsSync(path.join(dir, 'calendario.md')) ? fs.readFileSync(path.join(dir, 'calendario.md'), 'utf8') : null;
+    fs.writeFileSync(path.join(dir, 'progressi.md'), `- ${today} | algoritmi | x | ok | nessuna | 60 min\n- ${today} | sistemi | x | ok | nessuna | 10 min\n`);
+    fs.writeFileSync(path.join(dir, 'calendario.md'), '- algoritmi | lun,mar,mer,gio,ven,sab,dom | 09:00 | 15\n- sistemi | lun,mar,mer,gio,ven,sab,dom | 10:00 | 30\n');
+    await go('#/altro'); await go('#/andamento/statistiche');
+    await waitFor('document.querySelectorAll(".area-load .load-row").length === 2', 'ore per area');
+    assert.strictEqual(await ev('document.querySelectorAll(".area-load .chip.gap").length'), 1);
+    assert.match(await ev('document.querySelector(".area-load .bar").getAttribute("aria-label")'), /fatti 1 h su 1 h 45 previsti/);
+    assert.strictEqual(await ev('document.querySelectorAll(".area-load [style]").length'), 2, 'solo la larghezza della barra');
+    await noOverflow('ore per area'); await targets('ore per area');
+    fs.rmSync(path.join(dir, 'calendario.md'));
+    await go('#/altro'); await go('#/andamento/statistiche');
+    await waitFor('document.querySelectorAll(".area-load .load-row").length === 2 && !document.querySelector(".area-load .bar")', 'ore per area senza calendario');
+    for (const [f, v] of [['progressi.md', keepProg], ['calendario.md', keepCal]]) { if (v == null) fs.rmSync(path.join(dir, f), { force: true }); else fs.writeFileSync(path.join(dir, f), v); }
+    await go('#/altro'); await go('#/andamento/statistiche');
+    await waitFor('!!document.querySelector(".stat-hero")', 'statistiche di nuovo');
+  }
   assert.strictEqual(await ev('document.querySelectorAll(".daymap .dm").length'), 84);
   assert.match(await ev('document.querySelector(".daymap .dm.l4, .daymap .dm.l3, .daymap .dm.l2, .daymap .dm.l1").getAttribute("aria-label")'), /^(lun|mar|mer|gio|ven|sab|dom) \d+ [a-z]{3}: \d+ min/);
   assert.strictEqual(await current(), 'Andamento');

@@ -323,3 +323,5 @@ details.week > summary { font-size: .9375rem; }
 .filters .btn.filter { padding: 0 var(--s3); }
 .filters .btn.filter[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
 .verifiche-stat .vrow + .vrow { margin-top: var(--s3); padding-top: var(--s3); border-top: 1px solid var(--line); }
+.area-load .load-row + .load-row { margin-top: var(--s3); padding-top: var(--s3); border-top: 1px solid var(--line); }
+.area-load h2 { margin-top: 0; }
