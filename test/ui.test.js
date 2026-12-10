@@ -621,7 +621,7 @@ test('interfaccia: login, pagine, telefono, tocchi ripetuti, XSS, segnalazione',
     await go('#/altro'); await go('#/andamento/statistiche');
     await waitFor('document.querySelectorAll(".area-load .load-row").length === 2', 'ore per area');
     assert.strictEqual(await ev('document.querySelectorAll(".area-load .chip.gap").length'), 1);
-    assert.match(await ev('document.querySelector(".area-load .bar").getAttribute("aria-label")'), /fatti 5 h su 7 h previsti/);
+    assert.match(await ev("[...document.querySelectorAll(\".area-load .bar\")].map((b) => b.getAttribute(\"aria-label\")).join(\"|\")"), /Algoritmi: fatti 5 h su 7 h previsti/);
     assert.strictEqual(await ev('document.querySelectorAll(".area-load [style]").length'), 2, 'solo la larghezza della barra');
     await noOverflow('ore per area'); await targets('ore per area');
     fs.rmSync(path.join(dir, 'calendario.md'));
