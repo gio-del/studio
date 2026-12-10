@@ -381,6 +381,13 @@ function lastSessionLine(ls, areas) {
   return h('div', { class: 'small muted', 'data-last-session': 'ok' }, `Ultima sessione: ${when}${ls.area ? ` (${areaName(ls.area, titles)})` : ''}`);
 }
 
+// Età dei file del tutor: da 7 giorni in su un avviso, prima una riga informativa. Senza dato niente riga.
+function dataAgeLine(da) {
+  if (!da || !Number.isInteger(da.days) || da.days < 0) return null;
+  if (da.days >= 7) return h('div', { class: 'small', role: 'alert', 'data-data-age': 'stale' }, `I file dello studio non cambiano da ${da.days} giorni: controlla il tutor o la sincronizzazione`);
+  return h('div', { class: 'small muted', 'data-data-age': 'ok' }, `Dati aggiornati ${da.days === 0 ? 'oggi' : da.days === 1 ? 'ieri' : `${da.days} giorni fa`}`);
+}
+
 // Widget della serie: fiamma accesa se oggi c'è già studio, numero dei giorni di fila e i 7 giorni della settimana.
 // Ogni giorno ha il segno (✓ studio, – riposo, vuoto) e l'etichetta accessibile: il colore non è l'unico segnale.
 const SETTIMANA = ['lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica'];
@@ -418,7 +425,7 @@ async function pageOggi(main) {
     main.append(h('div', { class: 'weekline', role: 'group', 'aria-label': 'La tua settimana' },
       h('div', { class: 'small' }, h('strong', null, 'Questa settimana: '), `${wm ? hours(wm) : '0 h'} di ${hours(o.week.goalMinutes)}`),
       bar(wm, o.week.goalMinutes),
-      lastSessionLine(o.lastSession, o.areas)));
+      lastSessionLine(o.lastSession, o.areas), dataAgeLine(o.dataAge)));
   }
   if (!o.areas.length) { main.append(empty('programma', 'Nessun programma ancora', 'Il tutor lo crea alla prima sessione.'), tutorLine(o.session), h('a', { class: 'more-link', href: '#/come-funziona' }, 'Come funziona Studio', icon('avanti'))); return; }
   if (o.gapsTotal) {
