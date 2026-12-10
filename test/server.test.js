@@ -823,6 +823,29 @@ test('GET /api/schede: elenco dalla più recente, area leggibile, sola lettura',
   assert.strictEqual((await call('GET', '/api/schede', null, null)).status, 401);
 });
 
+test('GET /api/schede/<nome>: testo intero sicuro, 404 fuori da Schede/, oltre 1 MB non letto', async (t) => {
+  const { call, login, dir } = await start(t);
+  const c = await login();
+  const get = (n) => call('GET', `/api/schede/${n}`, null, c);
+  fs.mkdirSync(path.join(dir, 'Schede'));
+  fs.writeFileSync(path.join(dir, 'Schede', '2026-11-08 Sistemi - due.md'), '---\nx: 1\n---\n# Scheda <b>due</b>\n- punto [[altra]]\n- [ok](https://a.it/x) [no](javascript:alert(1))\n<script>alert(1)</script>\n');
+  fs.writeFileSync(path.join(dir, 'Schede', '2026-11-09 Sistemi - grande.md'), '# G\n' + 'x'.repeat(1024 * 1024 + 10));
+  fs.writeFileSync(path.join(dir, 'segreto.md'), 'segreto');
+  const r = await get(encodeURIComponent('2026-11-08 Sistemi - due.md'));
+  assert.strictEqual(r.status, 200);
+  const j = await r.json();
+  assert.deepStrictEqual([j.name, j.date, j.step, j.title], ['2026-11-08 Sistemi - due.md', '2026-11-08', 'due', 'Scheda <b>due</b>']);
+  const all = JSON.stringify(j.blocks);
+  assert.ok(all.includes('[[altra]]') && all.includes('<script>'), 'testo semplice');
+  assert.ok(!all.includes('javascript:alert') || !j.blocks.some((b) => b.parts.some((x) => x.url && x.url.startsWith('javascript'))), 'nessun link javascript');
+  assert.ok(j.blocks.some((b) => b.parts.some((x) => x.url === 'https://a.it/x')));
+  const big = await (await get(encodeURIComponent('2026-11-09 Sistemi - grande.md'))).json();
+  assert.strictEqual(big.tooBig, true);
+  assert.deepStrictEqual(big.blocks, []);
+  for (const n of ['nessuna', '..%2Fsegreto.md', '..%2Fsegreto', '%2e%2e%2fsegreto.md', '2026-11-08%20Sistemi%20-%20due.md%2F..%2F..%2Fsegreto.md', '%00', '%E0%A4%A', 'senza%20data.md']) assert.strictEqual((await get(n)).status, 404, n);
+  assert.strictEqual((await call('GET', '/api/schede/x', null, null)).status, 401);
+});
+
 test('panoramica: il JSON di /api/overview sulla fixture non cambia', async (t) => {
   const { call, login } = await start(t);
   const ov = await (await call('GET', '/api/overview', null, await login())).json();
