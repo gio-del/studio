@@ -820,6 +820,24 @@ function recordsCard(r) {
     h('p', { class: 'small record-week' }, `Settimana migliore: ${hours(r.bestWeek.minutes)} (settimana del ${w[0]} ${w[1]})`));
 }
 
+// «Ore per area»: ultime 4 settimane, minuti fatti contro quelli del calendario attuale. Sotto 2 aree non compare.
+function areaLoadCard(s) {
+  const list = (s.areaLoad || []).filter((e) => e.done > 0 || e.planned > 0);
+  if (list.length < 2) return null;
+  const withPlan = list.some((e) => e.planned > 0);
+  const card = h('section', { class: 'card area-load' }, h('h2', null, 'Ore per area'),
+    h('p', { class: 'small muted' }, withPlan ? 'Ultime 4 settimane, confrontate con il calendario attuale.' : 'Ultime 4 settimane.'));
+  for (const e of list) {
+    const ar = (s.areas || []).find((x) => x.area === e.area);
+    const name = ar ? ar.title : e.area;
+    const text = e.planned > 0 ? `fatti ${hours(e.done)} su ${hours(e.planned)} previsti` : `fatti ${hours(e.done)}`;
+    const b = e.planned > 0 ? bar(Math.min(e.done, e.planned), e.planned) : null;
+    if (b) b.setAttribute('aria-label', `${name}: ${text}`);
+    card.append(h('div', { class: 'load-row' }, h('div', { class: 'title' }, name), b,
+      h('div', { class: 'chips' }, chip(text), e.planned > 0 && e.done < e.planned / 2 ? chip('indietro', 'gap') : null)));
+  }
+  return card;
+}
 async function pageStatistiche(main) {
   const [s, rias] = await Promise.all([api('/api/stats'), api('/api/riassunto').catch((e) => { if (e.message === 'login') throw e; return null; })]);
   const lw = lastWeekCard(rias);
@@ -844,6 +862,8 @@ async function pageStatistiche(main) {
       h('span', { class: 'count' }, hours(w.minutes))));
   }
   main.append(wk);
+  const alc = areaLoadCard(s);
+  if (alc) main.append(alc);
   dayMap(main, s);
   if (s.verifiche && s.verifiche.length) {
     main.append(h('h2', null, 'Verifiche'));
