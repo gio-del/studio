@@ -1,0 +1,226 @@
+{
+  "date": "2026-11-09",
+  "week": {
+    "minutes": 120,
+    "goalMinutes": 420
+  },
+  "streak": 1,
+  "streakWeek": {
+    "days": [
+      {
+        "date": "2026-11-09",
+        "state": "studio",
+        "today": true
+      },
+      {
+        "date": "2026-11-10",
+        "state": "vuoto",
+        "today": false
+      },
+      {
+        "date": "2026-11-11",
+        "state": "vuoto",
+        "today": false
+      },
+      {
+        "date": "2026-11-12",
+        "state": "vuoto",
+        "today": false
+      },
+      {
+        "date": "2026-11-13",
+        "state": "vuoto",
+        "today": false
+      },
+      {
+        "date": "2026-11-14",
+        "state": "vuoto",
+        "today": false
+      },
+      {
+        "date": "2026-11-15",
+        "state": "vuoto",
+        "today": false
+      }
+    ],
+    "todayDone": true
+  },
+  "lastSession": {
+    "date": "2026-11-09",
+    "area": "sistemi",
+    "days": 0
+  },
+  "missedYesterday": null,
+  "todayPlan": [],
+  "areas": [
+    {
+      "area": "algoritmi",
+      "title": "Algoritmi",
+      "done": 1,
+      "total": 5,
+      "pending": 0,
+      "minutesLeft": 330,
+      "part": {
+        "n": 1,
+        "title": "Basi"
+      },
+      "week": 1,
+      "next": {
+        "text": "Array e stringhe",
+        "resource": {
+          "title": "Libro",
+          "url": "https://example.com/libro"
+        },
+        "time": "3 h",
+        "links": [],
+        "part": 1,
+        "week": 1,
+        "index": 1,
+        "note": {
+          "path": "Studio/Note/algoritmi/Array e stringhe.md",
+          "exists": false,
+          "openUrl": null,
+          "newUrl": null
+        }
+      },
+      "gaps": 2,
+      "last": "2026-11-09"
+    },
+    {
+      "area": "sistemi",
+      "title": "Sistemi",
+      "done": 1,
+      "total": 1,
+      "pending": 0,
+      "minutesLeft": 0,
+      "part": null,
+      "week": null,
+      "next": null,
+      "gaps": 0,
+      "last": "2026-11-09"
+    }
+  ],
+  "verifyDue": [
+    {
+      "area": "sistemi",
+      "title": "Sistemi",
+      "part": 1,
+      "partTitle": "Rete",
+      "verification": "spiegare il percorso di un pacchetto <b>a voce</b>"
+    }
+  ],
+  "focus": {
+    "area": "algoritmi",
+    "reason": "suggerita",
+    "open": [
+      {
+        "text": "Array e stringhe",
+        "resource": {
+          "title": "Libro",
+          "url": "https://example.com/libro"
+        },
+        "time": "3 h",
+        "links": [],
+        "part": 1,
+        "week": 1,
+        "index": 1,
+        "minutes": 180,
+        "note": {
+          "path": "Studio/Note/algoritmi/Array e stringhe.md",
+          "exists": false,
+          "openUrl": null,
+          "newUrl": null
+        }
+      },
+      {
+        "text": "Passo <script>alert(1)</script>",
+        "resource": {
+          "title": "Cattivo",
+          "url": null
+        },
+        "time": "1 h",
+        "links": [],
+        "part": 1,
+        "week": 1,
+        "index": 2,
+        "minutes": 60,
+        "note": {
+          "path": "Studio/Note/algoritmi/Passo script alert(1) script.md",
+          "exists": false,
+          "openUrl": null,
+          "newUrl": null
+        }
+      },
+      {
+        "text": "Hash map",
+        "resource": {
+          "title": "Solo titolo",
+          "url": null
+        },
+        "time": "1 h",
+        "links": [],
+        "part": 1,
+        "week": 2,
+        "index": 0,
+        "minutes": 60,
+        "note": {
+          "path": "Studio/Note/algoritmi/Hash map.md",
+          "exists": false,
+          "openUrl": null,
+          "newUrl": null
+        }
+      },
+      {
+        "text": "Verifica grande a tempo. Valid Sudoku (LeetCode 36) va nel ripasso, con dict e x.",
+        "resource": {
+          "title": "LeetCode 128",
+          "url": "https://leetcode.com/problems/longest-consecutive-sequence/"
+        },
+        "time": "30 min",
+        "links": [
+          {
+            "title": "LeetCode 36",
+            "url": "https://leetcode.com/problems/valid-sudoku/"
+          }
+        ],
+        "part": 1,
+        "week": 2,
+        "index": 1,
+        "minutes": 30,
+        "note": {
+          "path": "Studio/Note/algoritmi/Verifica grande a tempo. Valid Sudoku (LeetCode 36) va nel ripasso, con dict e x.md",
+          "exists": false,
+          "openUrl": null,
+          "newUrl": null
+        }
+      }
+    ]
+  },
+  "later": [],
+  "gapsTotal": 2,
+  "firstGaps": [
+    {
+      "date": "2026-11-05",
+      "area": "algoritmi",
+      "part": "Parte 1",
+      "kind": "sessione",
+      "text": "ricorsione <script>alert(1)</script>",
+      "ageDays": 4,
+      "title": "Algoritmi"
+    },
+    {
+      "date": "2026-11-08",
+      "area": "algoritmi",
+      "part": "Parte 1",
+      "kind": "fine",
+      "text": "hash map e collisioni",
+      "ageDays": 1,
+      "title": "Algoritmi"
+    }
+  ],
+  "schedeDaRileggere": [],
+  "session": {
+    "url": null,
+    "name": null
+  }
+}
