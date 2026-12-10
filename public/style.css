@@ -182,6 +182,7 @@ li.next .step-text { font-weight: 600; }
 .doc { padding: var(--s2) var(--s3); margin-bottom: var(--s2); background: var(--surface-2); border-radius: var(--r-ctl); min-width: 0; }
 .doc-title, .doc-prev { overflow-wrap: anywhere; margin: 0; }
 .doc-title { font-weight: 600; }
+a.doc-title { display: flex; align-items: center; min-height: 44px; color: var(--primary); text-decoration: underline; }
 .doc .btn { margin-top: var(--s2); }
 .doc .row-btn { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .cards .head { display: flex; align-items: center; gap: var(--s2); font-weight: 700; margin-bottom: var(--s2); }

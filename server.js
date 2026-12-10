@@ -175,6 +175,12 @@ function createServer({ config, now = Date.now }) {
     }
     if (p === '/api/obiettivi') return send(res, 200, await data.goals());
     if (p === '/api/schede') return send(res, 200, { schede: await data.schede() });
+    if (p.startsWith('/api/schede/')) {
+      let name = '';
+      try { name = decodeURIComponent(p.slice('/api/schede/'.length)); } catch { /* nome non valido: 404 */ }
+      const s = name ? await data.scheda(name) : null;
+      return s ? send(res, 200, s) : send(res, 404, { error: 'Scheda non trovata' });
+    }
     if (p === '/api/resources') return send(res, 200, await data.resources());
     if (p === '/api/verifiche') return send(res, 200, { rows: await data.verifiche(), titles: await data.titles() });
     if (p === '/api/lacune') return send(res, 200, { ...(await data.gaps()), titles: await data.titles() });
