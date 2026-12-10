@@ -616,12 +616,12 @@ test('interfaccia: login, pagine, telefono, tocchi ripetuti, XSS, segnalazione',
     const dd = new Date(); const today = `${dd.getFullYear()}-${String(dd.getMonth() + 1).padStart(2, '0')}-${String(dd.getDate()).padStart(2, '0')}`;
     const keepProg = fs.existsSync(path.join(dir, 'progressi.md')) ? fs.readFileSync(path.join(dir, 'progressi.md'), 'utf8') : null;
     const keepCal = fs.existsSync(path.join(dir, 'calendario.md')) ? fs.readFileSync(path.join(dir, 'calendario.md'), 'utf8') : null;
-    fs.writeFileSync(path.join(dir, 'progressi.md'), `- ${today} | algoritmi | x | ok | nessuna | 60 min\n- ${today} | sistemi | x | ok | nessuna | 10 min\n`);
+    fs.writeFileSync(path.join(dir, 'progressi.md'), `- ${today} | algoritmi | x | ok | nessuna | 300 min\n- ${today} | sistemi | x | ok | nessuna | 10 min\n`);
     fs.writeFileSync(path.join(dir, 'calendario.md'), '- algoritmi | lun,mar,mer,gio,ven,sab,dom | 09:00 | 15\n- sistemi | lun,mar,mer,gio,ven,sab,dom | 10:00 | 30\n');
     await go('#/altro'); await go('#/andamento/statistiche');
     await waitFor('document.querySelectorAll(".area-load .load-row").length === 2', 'ore per area');
     assert.strictEqual(await ev('document.querySelectorAll(".area-load .chip.gap").length'), 1);
-    assert.match(await ev('document.querySelector(".area-load .bar").getAttribute("aria-label")'), /fatti 1 h su 1 h 45 previsti/);
+    assert.match(await ev('document.querySelector(".area-load .bar").getAttribute("aria-label")'), /fatti 5 h su 7 h previsti/);
     assert.strictEqual(await ev('document.querySelectorAll(".area-load [style]").length'), 2, 'solo la larghezza della barra');
     await noOverflow('ore per area'); await targets('ore per area');
     fs.rmSync(path.join(dir, 'calendario.md'));
