@@ -822,3 +822,11 @@ test('GET /api/schede: elenco dalla più recente, area leggibile, sola lettura',
   assert.deepStrictEqual(fs.readdirSync(path.join(dir, 'Schede')).sort(), before);
   assert.strictEqual((await call('GET', '/api/schede', null, null)).status, 401);
 });
+
+test('panoramica: il JSON di /api/overview sulla fixture non cambia', async (t) => {
+  const { call, login } = await start(t);
+  const ov = await (await call('GET', '/api/overview', null, await login())).json();
+  const file = path.join(__dirname, 'overview.snapshot.json');
+  if (process.env.UPDATE_SNAPSHOT) fs.writeFileSync(file, JSON.stringify(ov, null, 2) + '\n');
+  assert.deepStrictEqual(ov, JSON.parse(fs.readFileSync(file, 'utf8')));
+});
