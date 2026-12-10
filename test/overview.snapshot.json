@@ -222,5 +222,9 @@
   "session": {
     "url": null,
     "name": null
+  },
+  "dataAge": {
+    "days": 2,
+    "file": "progressi.md"
   }
 }

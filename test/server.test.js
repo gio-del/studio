@@ -66,7 +66,7 @@ test('panoramica e area: solo aree dal nome valido, link non sicuri senza url', 
   // il widget della serie: solo aggiunte, i campi esistenti restano (lun 9 nov: studio oggi, senza calendario nessun riposo)
   assert.deepStrictEqual(ov.streakWeek.days.map((d) => `${d.date}:${d.state}:${d.today}`), ['2026-11-09:studio:true', ...['10', '11', '12', '13', '14', '15'].map((n) => `2026-11-${n}:vuoto:false`)]);
   assert.strictEqual(ov.streakWeek.todayDone, true);
-  assert.deepStrictEqual(Object.keys(ov), ['date', 'week', 'streak', 'streakWeek', 'lastSession', 'missedYesterday', 'todayPlan', 'areas', 'verifyDue', 'focus', 'later', 'gapsTotal', 'firstGaps', 'schedeDaRileggere', 'session'], 'campi esistenti con lo stesso nome, uno solo in più');
+  assert.deepStrictEqual(Object.keys(ov), ['date', 'week', 'streak', 'streakWeek', 'lastSession', 'missedYesterday', 'todayPlan', 'areas', 'verifyDue', 'focus', 'later', 'gapsTotal', 'firstGaps', 'schedeDaRileggere', 'dataAge', 'session'], 'campi esistenti con lo stesso nome, più dataAge');
   assert.deepStrictEqual(ov.lastSession, { date: '2026-11-09', area: 'sistemi', days: 0 }, 'riga più recente (a parità di data l\'ultima del file)');
   const algo = ov.areas[0];
   assert.deepStrictEqual([algo.done, algo.total, algo.week, algo.next.text], [1, 5, 1, 'Array e stringhe']);
@@ -824,7 +824,10 @@ test('GET /api/schede: elenco dalla più recente, area leggibile, sola lettura',
 });
 
 test('panoramica: il JSON di /api/overview sulla fixture non cambia', async (t) => {
-  const { call, login } = await start(t);
+  const { call, login, dir } = await start(t);
+  const fixed = new Date(2026, 10, 7, 9, 0).getTime() / 1000; // mtime fissi: dataAge non dipende dall'orologio vero
+  const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else fs.utimesSync(f, fixed, fixed); } };
+  walk(dir);
   const ov = await (await call('GET', '/api/overview', null, await login())).json();
   const file = path.join(__dirname, 'overview.snapshot.json');
   if (process.env.UPDATE_SNAPSHOT) fs.writeFileSync(file, JSON.stringify(ov, null, 2) + '\n');
@@ -845,4 +848,26 @@ test('statistiche: areaLoad, ore per area contro il calendario (4 settimane)', a
   assert.deepStrictEqual(await load(), [{ area: 'algoritmi', done: 90, planned: 480 }, { area: 'sistemi', done: 40, planned: 120 }]);
   fs.writeFileSync(path.join(dir, 'calendario.md'), '<script>fuori formato\n');
   assert.deepStrictEqual((await load()).map((e) => e.planned), [0, 0]);
+});
+
+test('overview: dataAge dalla data di modifica più recente, senza leggere né scrivere', async (t) => {
+  const { call, login, dir } = await start(t);
+  const c = await login();
+  const now = new Date(2026, 10, 9, 12, 5).getTime();
+  const set = (rel, days) => { const s = (now - days * 86400000 - 3600000) / 1000; fs.utimesSync(path.join(dir, rel), s, s); };
+  const age = async () => (await (await call('GET', '/api/overview', null, c)).json()).dataAge;
+  const all = ['progressi.md', 'verifiche.md', 'segnalazioni.md'].filter((f) => fs.existsSync(path.join(dir, f)));
+  for (const f of all) set(f, 10);
+  for (const f of fs.readdirSync(path.join(dir, 'programma'))) set(`programma/${f}`, 10);
+  const before = fs.readdirSync(dir).sort().join();
+  assert.deepStrictEqual(await age(), { days: 10, file: (await age()).file });
+  const prog = `programma/${fs.readdirSync(path.join(dir, 'programma'))[0]}`;
+  set(prog, 2);
+  assert.deepStrictEqual(await age(), { days: 2, file: prog });
+  set(prog, 0);
+  assert.strictEqual((await age()).days, 0);
+  assert.strictEqual(fs.readdirSync(dir).sort().join(), before, 'niente scritto in STUDIO_DIR');
+  fs.rmSync(path.join(dir, 'programma'), { recursive: true });
+  for (const f of all) fs.rmSync(path.join(dir, f));
+  assert.strictEqual(await age(), null, 'nessun file: null');
 });

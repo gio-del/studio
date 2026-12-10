@@ -129,6 +129,18 @@ test('interfaccia: login, pagine, telefono, tocchi ripetuti, XSS, segnalazione',
   fs.writeFileSync(path.join(dir, 'progressi.md'), 'solo testo\n');
   await oggiRoute();
   assert.strictEqual(await ev('document.querySelectorAll(".weekline [data-last-session]").length'), 0, 'senza sessioni niente riga');
+  // età dei file: recenti = riga informativa, da 7 giorni = avviso (ruolo alert), senza file niente riga
+  const touchAll = (days) => { const s = (Date.now() - days * 86400000 - 3600000) / 1000; const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else fs.utimesSync(f, s, s); } }; walk(dir); };
+  touchAll(2);
+  await oggiRoute();
+  assert.strictEqual(await ev('document.querySelector(".weekline [data-data-age]").textContent'), 'Dati aggiornati 2 giorni fa');
+  assert.strictEqual(await ev('document.querySelector(".weekline [data-data-age]").getAttribute("data-data-age")'), 'ok');
+  touchAll(9);
+  await oggiRoute();
+  assert.strictEqual(await ev('document.querySelector(".weekline [data-data-age]").textContent'), 'I file dello studio non cambiano da 9 giorni: controlla il tutor o la sincronizzazione');
+  assert.strictEqual(await ev('document.querySelector(".weekline [data-data-age]").getAttribute("role")'), 'alert');
+  assert.strictEqual(await ev('document.querySelectorAll(".weekline [data-data-age] *").length'), 0);
+  await noOverflow('avviso dati vecchi');
   // widget della serie: fiamma spenta con serie 0, accesa con studio oggi, settimana con riposo, nessun HTML dal file
   const sw = (q) => ev(`document.querySelector(".streak ${q}").textContent`);
   assert.strictEqual(await ev('document.querySelector(".streak").getAttribute("data-flame")'), 'off');
