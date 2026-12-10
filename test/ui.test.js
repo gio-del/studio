@@ -824,6 +824,22 @@ test('interfaccia: login, pagine, telefono, tocchi ripetuti, XSS, segnalazione',
   await ev('document.querySelector("button.filter[data-area=\\"\\"]").click()');
   await waitFor('document.querySelectorAll("main section.scheda").length === 3', 'filtro Tutte');
   await noOverflow('schede filtrate'); await targets('schede filtrate');
+  // un tocco su una scheda apre il testo intero (a tocchi ripetuti), sempre come testo
+  fs.writeFileSync(path.join(dir, 'Schede', '2026-11-09 Algoritmi - Due ixi.md'), '# Scheda Due x\n- concetto <i>uno</i> [[altra]]\n- [fuori](javascript:alert(1)) [ok](https://example.org/a)\n<script>window.__x=1</script>');
+  await go('#/altro'); await go('#/schede');
+  await waitFor('document.querySelectorAll("main section.scheda").length === 3', 'elenco schede con testo');
+  await ev('document.querySelector("main section.scheda a.doc-title[href*=\\"Algoritmi\\"]").click(); document.querySelector("main section.scheda a.doc-title[href*=\\"Algoritmi\\"]") && document.querySelector("main section.scheda a.doc-title[href*=\\"Algoritmi\\"]").click()');
+  await waitFor('!!document.querySelector("main .prose")', 'scheda intera');
+  assert.strictEqual(await ev('document.querySelectorAll("main .prose li").length'), 2);
+  assert.strictEqual(await ev('document.querySelector("main .prose").textContent.includes("<i>uno</i> [[altra]]")'), true);
+  assert.strictEqual(await ev('document.querySelectorAll("main .prose i, main .prose script").length'), 0);
+  assert.strictEqual(await ev('[...document.querySelectorAll("main .prose a")].map((a) => a.href).join("|")'), 'https://example.org/a');
+  assert.strictEqual(await ev('window.__x === undefined'), true);
+  assert.strictEqual(await ev('document.querySelector("main a.back").getAttribute("href")'), '#/schede');
+  await noOverflow('scheda intera'); await targets('scheda intera');
+  await go('#/schede/nessuna.md');
+  await waitFor('!!document.querySelector("main .empty")', 'scheda non trovata');
+  await noOverflow('scheda non trovata');
   assert.deepStrictEqual(fs.readdirSync(dir).sort(), filesBefore2, 'la pagina non scrive file');
   fs.rmSync(path.join(dir, 'Schede'), { recursive: true });
   await go('#/altro');

@@ -349,7 +349,8 @@ function areaRows(areas, extra) {
     h('span', { class: 'count' }, `${a.done}/${a.total}`), icon('avanti', 'chev'))));
 }
 
-const docRow = (d, extra) => h('div', { class: 'doc' }, h('div', { class: 'doc-title' }, d.title),
+const docRow = (d, extra) => h('div', { class: 'doc' },
+  d.kind !== 'Note' && /^\d{4}-\d{2}-\d{2} .+\.md$/.test(d.name || '') ? h('a', { class: 'doc-title', href: `#/schede/${encodeURIComponent(d.name)}` }, d.title) : h('div', { class: 'doc-title' }, d.title),
   d.preview ? h('p', { class: 'small muted doc-prev' }, d.preview) : null,
   obsidianUrl(d.url) || extra ? h('div', { class: 'row-btn' }, obsidianUrl(d.url) ? h('a', { class: 'btn ghost', href: d.url }, 'Apri in Obsidian', icon('fuori')) : null, extra || null) : null);
 
@@ -998,6 +999,20 @@ async function pageObiettivi(main) {
     : empty('obiettivi', 'Nessun obiettivo ancora', 'Il tutor scrive qui perché studi: gli obiettivi, le aree, il tempo a disposizione e i giorni di studio.'));
 }
 
+async function pageScheda(main, name) {
+  main.append(h('a', { class: 'back', href: '#/schede' }, icon('indietro'), 'Schede'));
+  let c;
+  try { c = await api(`/api/schede/${encodeURIComponent(name)}`); } catch (e) {
+    if (e.message === 'login') throw e;
+    main.append(h('h1', null, 'Scheda'), empty('libro', 'Scheda non trovata', 'Questa scheda non c’è più: torna all’elenco delle schede.'));
+    return;
+  }
+  main.append(h('h1', null, c.title), h('p', { class: 'small muted' }, `${rangeLabel(c.date)} · ${c.area} · ${c.step}`));
+  main.append(c.tooBig ? empty('libro', 'Scheda troppo grande', 'Il file supera 1 MB: l’app non lo legge. Aprilo con un altro programma.')
+    : c.blocks.length ? h('section', { class: 'card prose' }, listOf(c.blocks))
+    : empty('libro', 'Scheda vuota', 'Questa scheda non ha ancora testo.'));
+}
+
 async function pageSchede(main) {
   const { schede } = await api('/api/schede');
   main.append(h('a', { class: 'back', href: '#/altro' }, icon('indietro'), 'Altro'), h('h1', null, 'Schede'));
@@ -1130,6 +1145,7 @@ async function route() {
     else if (known === 'andamento') await pageAndamento(main, arg);
     else if (known === 'cerca') await pageCerca(main, new URLSearchParams(query).get('q') || '');
     else if (known === 'calendario') await pageCalendario(main, new URLSearchParams(query).get('w'));
+    else if (known === 'schede' && arg) await pageScheda(main, decodeURIComponent(arg));
     else if (known === 'schede') await pageSchede(main);
     else if (known === 'obiettivi') await pageObiettivi(main);
     else if (known === 'leetcode') await pageLeetcode(main);
