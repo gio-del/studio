@@ -314,3 +314,12 @@ test('ageDays: giorni da una data, null se impossibile, 0 se futura', () => {
   assert.strictEqual(P.ageDays('boh', today), null);
   assert.strictEqual(P.ageDays('2026-11-20', today), 0);
 });
+
+test('parseQuestions: elenco puntato o numerato sotto «Domande…», testo semplice', () => {
+  const t = '# Scheda\n- non una domanda\n## Domande di ripasso\n- Cos\'è <i>un</i> hash?\n2. Come si [risolve](https://a.it) una **collisione**?\n* [ ] terza\ntesto libero\n## Link\n- [[altra]]\n';
+  assert.deepStrictEqual(P.parseQuestions(t), ['Cos\'è <i>un</i> hash?', 'Come si risolve una collisione?', 'terza']);
+  assert.deepStrictEqual(P.parseQuestions('# Solo\n- uno\n'), []);
+  assert.deepStrictEqual(P.parseQuestions('## Domande\n'), []);
+  assert.deepStrictEqual(P.parseQuestions(null), []);
+  assert.strictEqual(P.parseQuestions('### domande\n' + Array.from({ length: 30 }, (_, i) => `- q${i}`).join('\n')).length, 20);
+});

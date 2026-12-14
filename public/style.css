@@ -179,6 +179,11 @@ li.next .step-text { font-weight: 600; }
 .tag { color: var(--primary); font-weight: 600; margin-top: 2px; }
 .step-panel { padding: 0 0 var(--s4); }
 .docs { margin-bottom: var(--s3); }
+.btn[hidden] { display: none; }
+.quiz-slot { margin-top: var(--s3); }
+.quiz-q, .quiz-end { font-size: 1.125rem; font-weight: 650; overflow-wrap: anywhere; margin: 0 0 var(--s3); }
+.quiz-answer { border-top: 1px solid var(--line); padding-top: var(--s3); margin-bottom: var(--s3); }
+.quiz .row-btn { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .doc { padding: var(--s2) var(--s3); margin-bottom: var(--s2); background: var(--surface-2); border-radius: var(--r-ctl); min-width: 0; }
 .doc-title, .doc-prev { overflow-wrap: anywhere; margin: 0; }
 .doc-title { font-weight: 600; }

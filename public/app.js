@@ -1035,9 +1035,47 @@ async function pageScheda(main, name) {
     return;
   }
   main.append(h('h1', null, c.title), h('p', { class: 'small muted' }, `${rangeLabel(c.date)} · ${c.area} · ${c.step}`));
-  main.append(c.tooBig ? empty('libro', 'Scheda troppo grande', 'Il file supera 1 MB: l’app non lo legge. Aprilo con un altro programma.')
-    : c.blocks.length ? h('section', { class: 'card prose' }, listOf(c.blocks))
-    : empty('libro', 'Scheda vuota', 'Questa scheda non ha ancora testo.'));
+  if (c.tooBig) { main.append(empty('libro', 'Scheda troppo grande', 'Il file supera 1 MB: l’app non lo legge. Aprilo con un altro programma.')); return; }
+  if (!c.blocks.length) { main.append(empty('libro', 'Scheda vuota', 'Questa scheda non ha ancora testo.')); return; }
+  const prose = () => h('section', { class: 'card prose' }, listOf(c.blocks));
+  const qs = Array.isArray(c.questions) ? c.questions.filter((q) => typeof q === 'string' && q) : [];
+  if (!qs.length) { main.append(prose()); return; }
+  // «Mettiti alla prova»: le domande una alla volta, la scheda intera solo dopo «Mostra la risposta».
+  const slot = h('div', { class: 'quiz-slot' });
+  const start = h('button', { class: 'btn', type: 'button', 'data-act': 'prova' }, 'Mettiti alla prova');
+  const show = () => { slot.replaceChildren(prose()); start.hidden = false; };
+  let i = 0, known = 0, shown = false;
+  const next = (ok) => {
+    if (!shown) return;
+    if (ok) { known += 1; if (Number.isInteger(c.milestone)) readSet({ name: c.name, milestone: c.milestone }); }
+    i += 1; shown = false; draw();
+  };
+  const draw = () => {
+    start.hidden = true;
+    if (i >= qs.length) {
+      slot.replaceChildren(h('section', { class: 'card quiz', 'aria-live': 'polite' },
+        h('p', { class: 'quiz-end' }, `Finito: ${known} su ${qs.length} sapute`),
+        h('div', { class: 'row-btn' }, h('button', { class: 'btn', type: 'button', 'data-act': 'esci-prova', onclick: show }, 'Torna alla scheda'))));
+      return;
+    }
+    const card = h('section', { class: 'card quiz', 'aria-label': 'Mettiti alla prova' },
+      h('p', { class: 'small muted' }, `Domanda ${i + 1} di ${qs.length}`),
+      h('p', { class: 'quiz-q' }, qs[i]));
+    if (!shown) {
+      card.append(h('div', { class: 'row-btn' },
+        h('button', { class: 'btn', type: 'button', 'data-act': 'mostra', onclick: () => { shown = true; draw(); } }, 'Mostra la risposta'),
+        h('button', { class: 'btn ghost', type: 'button', 'data-act': 'esci-prova', onclick: show }, 'Esci')));
+    } else {
+      card.append(h('div', { class: 'quiz-answer prose' }, listOf(c.blocks)),
+        h('div', { class: 'row-btn' },
+          h('button', { class: 'btn', type: 'button', 'data-act': 'sapevo', onclick: () => next(true) }, 'Lo sapevo'),
+          h('button', { class: 'btn ghost', type: 'button', 'data-act': 'rivedere', onclick: () => next(false) }, 'Da rivedere')));
+    }
+    slot.replaceChildren(card);
+  };
+  start.addEventListener('click', () => { if (start.hidden) return; i = 0; known = 0; shown = false; draw(); });
+  main.append(h('div', { class: 'row-btn' }, start), slot);
+  show();
 }
 
 async function pageSchede(main) {
