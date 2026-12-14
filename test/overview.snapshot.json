@@ -1,5 +1,6 @@
 {
   "date": "2026-11-09",
+  "todayMinutes": 120,
   "week": {
     "minutes": 120,
     "goalMinutes": 420
