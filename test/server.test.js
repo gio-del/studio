@@ -368,6 +368,26 @@ test('annulla: toglie solo la riga fatto o ripassata, gone se non c\'è più, le
   assert.match(fs.readFileSync(f, 'utf8'), /\| fatto \| \[passo: Parte 1, Settimana 1, Array e stringhe\] 20 min\n$/);
 });
 
+test('annulla: toglie una segnalazione manca/rifare/risorsa/altro, una sola riga, gone, altre righe intatte', async (t) => {
+  const { call, login, dir } = await start(t);
+  const c = await login();
+  const f = path.join(dir, 'segnalazioni.md');
+  const altre = '- 2026-11-08 10:00 | algoritmi | manca | altro testo\nriga libera  \n- 2026-11-08 10:01 | sistemi | manca | refuso\n';
+  fs.writeFileSync(f, altre);
+  const b = { area: 'algoritmi', type: 'manca', text: 'refuso' };
+  await call('POST', '/api/segnala', b, c);
+  await call('POST', '/api/segnala', b, c);
+  assert.strictEqual(fs.readFileSync(f, 'utf8').split('\n').filter((l) => /\| algoritmi \| manca \| refuso$/.test(l)).length, 2);
+  assert.deepStrictEqual(await (await call('POST', '/api/annulla', b, c)).json(), { ok: true });
+  assert.strictEqual(fs.readFileSync(f, 'utf8').split('\n').filter((l) => /\| algoritmi \| manca \| refuso$/.test(l)).length, 1, 'una sola riga tolta');
+  assert.deepStrictEqual(await (await call('POST', '/api/annulla', b, c)).json(), { ok: true });
+  assert.strictEqual(fs.readFileSync(f, 'utf8'), altre, 'altre righe e altra area intatte');
+  assert.deepStrictEqual(await (await call('POST', '/api/annulla', b, c)).json(), { ok: true, gone: true });
+  assert.deepStrictEqual(await (await call('POST', '/api/annulla', { ...b, type: 'altro' }, c)).json(), { ok: true, gone: true });
+  assert.strictEqual(fs.readFileSync(f, 'utf8'), altre);
+  for (const x of [{ ...b, area: 'nonesiste' }, { ...b, text: '' }, { ...b, text: 3 }, { area: 'algoritmi', type: 'boh', text: 'refuso' }]) assert.strictEqual((await call('POST', '/api/annulla', x, c)).status, 400, JSON.stringify(x));
+});
+
 test('annulla: in parallelo con le aggiunte non perde righe', async (t) => {
   const { call, login, dir } = await start(t);
   const c = await login();

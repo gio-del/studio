@@ -124,14 +124,20 @@ function createServer({ config, now = Date.now }) {
     return send(res, 200, { ok: true, already: line === null });
   }
 
-  // «Annulla»: toglie la riga `fatto` o `ripassata` ancora nel file (mai le altre). Se non c'è più risponde `gone`.
+  // «Annulla»: toglie la riga `fatto`, `ripassata` o di segnalazione (`manca`, `rifare`, `risorsa`, `altro`, una sola, con area e testo esatti) ancora nel file. Se non c'è più risponde `gone`.
   async function annulla(req, res) {
     const b = await readJson(req);
-    if (b.type !== 'fatto' && b.type !== 'ripassata') return send(res, 400, { error: 'Tipo non valido' });
+    const togli = P.TIPI_TOGLI.includes(b.type);
+    if (b.type !== 'fatto' && b.type !== 'ripassata' && !togli) return send(res, 400, { error: 'Tipo non valido' });
     const a = typeof b.area === 'string' ? await data.area(b.area) : null;
     if (!a) return send(res, 400, { error: 'Area sconosciuta' });
     let match;
-    if (b.type === 'ripassata') {
+    if (togli) {
+      const text = typeof b.text === 'string' ? P.reportText(b.text) : '';
+      if (!text) return send(res, 400, { error: 'Segnalazione sconosciuta' });
+      let done = false; // una sola riga uguale
+      match = (r) => { if (done || r.type !== b.type || r.area !== b.area || r.text !== text) return false; done = true; return true; };
+    } else if (b.type === 'ripassata') {
       const text = typeof b.text === 'string' ? b.text.trim() : '';
       if (!text) return send(res, 400, { error: 'Lacuna sconosciuta' });
       const t = P.gapText(text);

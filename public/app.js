@@ -979,6 +979,27 @@ const ageText = (n) => (Number.isInteger(n) ? (n === 0 ? 'da oggi' : n === 1 ? '
 const ageSuffix = (n) => (Number.isInteger(n) ? ` · ${ageText(n)}` : '');
 const STALE_DAYS = 7;
 
+const TOGLIBILI = ['manca', 'rifare', 'risorsa', 'altro'];
+// «Togli»: conferma nello stesso punto, poi toglie la riga dal file (se il tutor l'ha già tolta risponde `gone`).
+function togliRow(r) {
+  const box = h('div', { class: 'row-btn togli' });
+  const start = () => {
+    const ask = h('button', { class: 'btn ghost', type: 'button', 'data-act': 'togli' }, 'Togli');
+    ask.onclick = () => {
+      const yes = h('button', { class: 'btn', type: 'button', 'data-act': 'togli-si' }, 'Sì, togli');
+      const no = h('button', { class: 'btn ghost', type: 'button', 'data-act': 'togli-no', onclick: start }, 'Annulla');
+      yes.onclick = async () => {
+        yes.disabled = true; no.disabled = true;
+        try { await api('/api/annulla', { area: r.area, type: r.type, text: r.text }); toast('Segnalazione tolta'); route(); } catch (e) { if (e.message !== 'login') toast(e.message); yes.disabled = false; no.disabled = false; }
+      };
+      box.replaceChildren(h('span', { class: 'small' }, 'Toglierla dal file del tutor?'), yes, no);
+    };
+    box.replaceChildren(ask);
+  };
+  start();
+  return box;
+}
+
 async function pageFeedback(main) {
   const { blocks: bl, open, titles, session } = await api('/api/feedback');
   main.append(h('a', { class: 'back', href: '#/altro' }, icon('indietro'), 'Altro'), h('h1', null, 'Segnalazioni'));
@@ -989,7 +1010,8 @@ async function pageFeedback(main) {
   for (const r of open) {
     main.append(h('section', { class: 'card entry' }, r.raw ? r.raw : [
       h('div', { class: 'top' }, when(r.date), chip(areaName(r.area, titles), 'pri'), chip((TIPI_VISTA.find(([v]) => v === r.type) || [0, r.type])[1])), h('p', { class: 'what' }, r.text),
-      ageText(r.ageDays) ? h('p', { class: 'small muted age' }, ageText(r.ageDays)) : null]));
+      ageText(r.ageDays) ? h('p', { class: 'small muted age' }, ageText(r.ageDays)) : null,
+      TOGLIBILI.includes(r.type) ? togliRow(r) : null]));
   }
   main.append(h('h2', null, 'Cosa ha cambiato il tutor'));
   main.append(bl.length ? h('section', { class: 'card prose' }, listOf(bl)) : h('p', { class: 'muted' }, 'Ancora niente.'));

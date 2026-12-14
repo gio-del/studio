@@ -209,6 +209,7 @@ form.report .row-btn { display: flex; gap: var(--s2); }
 .entry.fine { border-left: 4px solid var(--primary); }
 .entry ul { margin: var(--s2) 0 0; padding-left: 22px; }
 .entry .what { margin: 0; }
+.entry .togli { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin-top: var(--s2); }
 
 /* Accesso, avvisi */
 .login { max-width: 380px; margin: 12vh auto 0; text-align: left; }
