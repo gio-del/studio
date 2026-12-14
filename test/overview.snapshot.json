@@ -51,6 +51,7 @@
     "days": 0
   },
   "missedYesterday": null,
+  "nextSession": null,
   "todayPlan": [],
   "areas": [
     {
