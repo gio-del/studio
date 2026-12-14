@@ -323,3 +323,22 @@ test('parseQuestions: elenco puntato o numerato sotto «Domande…», testo semp
   assert.deepStrictEqual(P.parseQuestions(null), []);
   assert.strictEqual(P.parseQuestions('### domande\n' + Array.from({ length: 30 }, (_, i) => `- q${i}`).join('\n')).length, 20);
 });
+
+test('nextSession: riposo o fatto per oggi, la prima voce nei 7 giorni dopo', () => {
+  const cal = P.parseCalendar('- LLM | lun,mer | 18:30 | 30\n- Algo | mer | 07:15 | 45\n- Sistemi | sab | 10:00 | 60\n');
+  // 2026-11-09 è lunedì: oggi c'è una voce non fatta
+  assert.strictEqual(P.nextSession(cal, '2026-11-09', false), null);
+  // fatto per oggi: salta a mercoledì, a parità di giorno la voce con l'ora più bassa, mai oggi
+  assert.deepStrictEqual(P.nextSession(cal, '2026-11-09', true), { date: '2026-11-11', time: '07:15', area: 'Algo', minutes: 45 });
+  // martedì è riposo: domani
+  assert.deepStrictEqual(P.nextSession(cal, '2026-11-10', false), { date: '2026-11-11', time: '07:15', area: 'Algo', minutes: 45 });
+  // domenica: attraversa il fine settimana verso lunedì
+  assert.deepStrictEqual(P.nextSession(cal, '2026-11-15', false), { date: '2026-11-16', time: '18:30', area: 'LLM', minutes: 30 });
+  // venerdì: il sabato
+  assert.deepStrictEqual(P.nextSession(cal, '2026-11-13', false).date, '2026-11-14');
+  // una sola voce settimanale e oggi fatto: tra 7 giorni
+  assert.deepStrictEqual(P.nextSession(P.parseCalendar('- LLM | lun | 09:00 | 30'), '2026-11-09', true), { date: '2026-11-16', time: '09:00', area: 'LLM', minutes: 30 });
+  assert.strictEqual(P.nextSession([], '2026-11-09', true), null);
+  assert.strictEqual(P.nextSession(null, '2026-11-09', false), null);
+  assert.strictEqual(P.nextSession(cal, 'boh', false), null);
+});

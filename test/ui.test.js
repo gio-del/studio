@@ -200,6 +200,16 @@ test('interfaccia: login, pagine, telefono, tocchi ripetuti, XSS, segnalazione',
   await reloadOggi();
   assert.match(await ev('document.querySelector("section.hero .today-min").textContent'), /Fatto per oggi/);
   await noOverflow('oggi fatto'); await targets('oggi fatto');
+  // «Fatto per oggi» con una voce domani: la riga della prossima sessione, solo testo
+  const tKey = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'][(new Date().getDay() + 1) % 7];
+  fs.writeFileSync(path.join(dir, 'calendario.md'), `- Algoritmi | ${dayKey} | 18:00 | 45\n- Algoritmi | ${tKey} | 18:30 | 30\n`);
+  await reloadOggi();
+  assert.strictEqual(await ev('document.querySelectorAll("main .next-session").length'), 1);
+  assert.strictEqual(await ev('document.querySelector("main .next-session").textContent'), 'Prossima sessione: domani, 18:30, Algoritmi, 30 min');
+  await noOverflow('oggi prossima sessione'); await targets('oggi prossima sessione');
+  fs.writeFileSync(path.join(dir, 'calendario.md'), `- Algoritmi | ${dayKey} | 18:00 | 45\n`);
+  await reloadOggi();
+  assert.strictEqual(await ev('document.querySelector("main .next-session").textContent'), 'Prossima sessione: tra 7 giorni, 18:00, Algoritmi, 45 min', 'solo la voce di oggi, già fatta');
   // ieri non studiato: una riga sola su Oggi
   const yKey = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'][(new Date().getDay() + 6) % 7];
   fs.writeFileSync(path.join(dir, 'calendario.md'), `- Algoritmi | ${dayKey} | 18:00 | 45\n- Algoritmi | ${yKey} | 18:00 | 45\n`);
