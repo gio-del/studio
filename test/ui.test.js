@@ -735,7 +735,8 @@ test('interfaccia: login, pagine, telefono, tocchi ripetuti, XSS, segnalazione',
     await go('#/oggi'); await go('#/feedback');
     await waitFor('document.querySelectorAll("main [data-act=togli]").length === 2', 'tasti Togli solo sulle segnalazioni');
     await noOverflow('segnalazioni con Togli'); await targets('segnalazioni con Togli');
-    for (let i = 0; i < 3; i++) await ev('document.querySelector("main [data-act=togli]").click()');
+    const primo = await ev('(window.__t = document.querySelector("main [data-act=togli]"), true)');
+    for (let i = 0; i < 3; i++) await ev('window.__t.click()');
     await waitFor('!!document.querySelector("main [data-act=togli-si]")', 'conferma in linea');
     assert.strictEqual(await ev('document.querySelectorAll("main [data-act=togli-si]").length'), 1);
     await noOverflow('conferma Togli'); await targets('conferma Togli');
