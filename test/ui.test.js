@@ -746,7 +746,7 @@ test('interfaccia: login, pagine, telefono, tocchi ripetuti, XSS, segnalazione',
     await ev('document.querySelector("main [data-act=togli]").click()');
     await waitFor('!!document.querySelector("main [data-act=togli-si]")', 'conferma');
     for (let i = 0; i < 3; i++) await ev('document.querySelector("main [data-act=togli-si]") && document.querySelector("main [data-act=togli-si]").click()');
-    await waitFor('document.querySelectorAll("main [data-act=togli]").length === 1', 'riga tolta');
+    await waitFor('!document.querySelector("main [data-act=togli-si]") && !document.querySelector("main").innerText.includes("sbagliata")', 'riga tolta');
     assert.strictEqual(fs.readFileSync(segFile, 'utf8').split('\n').filter(Boolean).length, 2);
     assert.ok(fs.readFileSync(segFile, 'utf8').includes(keep));
     fs.writeFileSync(segFile, segBak);
