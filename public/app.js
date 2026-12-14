@@ -136,7 +136,8 @@ function shortBox(f, open) {
   return h('div', { class: 'short', role: 'group', 'aria-label': 'Poco tempo' }, h('div', { class: 'small muted' }, 'Ho solo…'), h('div', { class: 'chips' }, btns), out);
 }
 
-function todayLine(focus) {
+function todayLine(focus, todayMinutes) {
+  if (focus && focus.reason !== 'calendario' && todayMinutes > 0) return h('div', { class: 'today-min' }, h('p', { class: 'small' }, `Oggi: ${todayMinutes} min fuori calendario`));
   if (focus.reason !== 'calendario' || !(focus.plannedToday > 0)) return null;
   const done = focus.doneToday || 0;
   const over = done >= focus.plannedToday;
@@ -459,7 +460,7 @@ async function pageOggi(main) {
       h('div', { class: 'where' }, `Parte ${f.part.n}${f.part.title ? ` · ${f.part.title}` : ''} · settimana ${f.week}`),
       h('p', { class: 'step' }, n.text),
       n.time ? h('p', { class: 'where time' }, icon('tempo'), n.time) : null,
-      todayLine(o.focus),
+      todayLine(o.focus, o.todayMinutes),
       o.missedYesterday ? h('p', { class: 'small missed' }, `Ieri: ${areaName(o.missedYesterday.area, Object.fromEntries(o.areas.map((x) => [x.area, x.title])))}, ${o.missedYesterday.minutes} min non fatti`) : null,
       shortBox(f, o.focus.open || []),
       stepBody(f.area, f.title, { part: n.part, week: n.week, index: n.index }, n, o.session, () => route()),

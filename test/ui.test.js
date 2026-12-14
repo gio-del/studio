@@ -189,6 +189,7 @@ test('interfaccia: login, pagine, telefono, tocchi ripetuti, XSS, segnalazione',
   const dayKey = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'][new Date().getDay()];
   const isoToday = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const reloadOggi = async () => { await ev('route().then(() => true)'); await waitFor('!!document.querySelector("section.hero")', 'Oggi dopo il calendario'); };
+  const yKeyR = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'][(new Date().getDay() + 6) % 7];
   const progOrig = fs.readFileSync(path.join(dir, 'progressi.md'), 'utf8');
   fs.writeFileSync(path.join(dir, 'calendario.md'), `- Algoritmi | ${dayKey} | 18:00 | 45\n`);
   fs.writeFileSync(path.join(dir, 'progressi.md'), `- ${isoToday} | algoritmi | Array | ok | 30 min\n`);
@@ -200,6 +201,16 @@ test('interfaccia: login, pagine, telefono, tocchi ripetuti, XSS, segnalazione',
   await reloadOggi();
   assert.match(await ev('document.querySelector("section.hero .today-min").textContent'), /Fatto per oggi/);
   await noOverflow('oggi fatto'); await targets('oggi fatto');
+  // oggi di riposo (nessuna voce): minuti fuori calendario solo se ce ne sono
+  fs.writeFileSync(path.join(dir, 'calendario.md'), `- Algoritmi | ${yKeyR} | 18:00 | 45\n`);
+  fs.writeFileSync(path.join(dir, 'progressi.md'), `- ${isoToday} | algoritmi | Array | ok | 40 min\n`);
+  await reloadOggi();
+  assert.match(await ev('document.querySelector("section.hero .today-min").textContent'), /^Oggi: 40 min fuori calendario$/);
+  await noOverflow('oggi fuori calendario'); await targets('oggi fuori calendario');
+  fs.writeFileSync(path.join(dir, 'progressi.md'), '');
+  await reloadOggi();
+  assert.strictEqual(await ev('document.querySelectorAll("section.hero .today-min").length'), 0);
+  fs.writeFileSync(path.join(dir, 'progressi.md'), `- ${isoToday} | algoritmi | Array | ok | 45 min\n`);
   // «Fatto per oggi» con una voce domani: la riga della prossima sessione, solo testo
   const tKey = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'][(new Date().getDay() + 1) % 7];
   fs.writeFileSync(path.join(dir, 'calendario.md'), `- Algoritmi | ${dayKey} | 18:00 | 45\n- Algoritmi | ${tKey} | 18:30 | 30\n`);
