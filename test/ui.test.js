@@ -726,6 +726,30 @@ test('interfaccia: login, pagine, telefono, tocchi ripetuti, XSS, segnalazione',
     assert.strictEqual(await ev('!!document.querySelector("#attesa-avviso")'), false, 'senza età vecchie niente avviso');
     fs.writeFileSync(segFile, segBak);
   }
+  {
+    // «Togli»: conferma in linea, tocchi ripetuti, una sola riga tolta, il testo resta testo
+    const segFile = path.join(dir, 'segnalazioni.md');
+    const segBak = fs.readFileSync(segFile, 'utf8');
+    const keep = '- 2026-12-01 08:00 | algoritmi | altro | tienimi\n';
+    fs.writeFileSync(segFile, `- 2026-12-01 08:00 | algoritmi | manca | <b>sbagliata</b>\n${keep}- 2026-12-01 08:00 | algoritmi | fatto | [passo: Parte 1, Settimana 1, Array e stringhe] 45 min\n`);
+    await go('#/oggi'); await go('#/feedback');
+    await waitFor('document.querySelectorAll("main [data-act=togli]").length === 2', 'tasti Togli solo sulle segnalazioni');
+    await noOverflow('segnalazioni con Togli'); await targets('segnalazioni con Togli');
+    for (let i = 0; i < 3; i++) await ev('document.querySelector("main [data-act=togli]").click()');
+    await waitFor('!!document.querySelector("main [data-act=togli-si]")', 'conferma in linea');
+    assert.strictEqual(await ev('document.querySelectorAll("main [data-act=togli-si]").length'), 1);
+    await noOverflow('conferma Togli'); await targets('conferma Togli');
+    await ev('document.querySelector("main [data-act=togli-no]").click()');
+    await waitFor('!document.querySelector("main [data-act=togli-si]")', 'annulla la conferma');
+    assert.match(fs.readFileSync(segFile, 'utf8'), /sbagliata/);
+    await ev('document.querySelector("main [data-act=togli]").click()');
+    await waitFor('!!document.querySelector("main [data-act=togli-si]")', 'conferma');
+    for (let i = 0; i < 3; i++) await ev('document.querySelector("main [data-act=togli-si]") && document.querySelector("main [data-act=togli-si]").click()');
+    await waitFor('document.querySelectorAll("main [data-act=togli]").length === 1', 'riga tolta');
+    assert.strictEqual(fs.readFileSync(segFile, 'utf8').split('\n').filter(Boolean).length, 2);
+    assert.ok(fs.readFileSync(segFile, 'utf8').includes(keep));
+    fs.writeFileSync(segFile, segBak);
+  }
 
   // Tema scuro: segue il telefono, niente scroll orizzontale
   const bg = () => ev('getComputedStyle(document.documentElement).backgroundColor');
