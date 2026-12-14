@@ -839,6 +839,11 @@ test('GET /api/schede/<nome>: testo intero sicuro, 404 fuori da Schede/, oltre 1
   assert.ok(all.includes('[[altra]]') && all.includes('<script>'), 'testo semplice');
   assert.ok(!all.includes('javascript:alert') || !j.blocks.some((b) => b.parts.some((x) => x.url && x.url.startsWith('javascript'))), 'nessun link javascript');
   assert.ok(j.blocks.some((b) => b.parts.some((x) => x.url === 'https://a.it/x')));
+  assert.deepStrictEqual(j.questions, [], 'senza sezione Domande nessuna domanda');
+  fs.writeFileSync(path.join(dir, 'Schede', '2026-11-07 Sistemi - tre.md'), '# T\ntesto\n## Domande di ripasso\n- Perché <b>x</b>?\n- Come y?\n');
+  const q = await (await get(encodeURIComponent('2026-11-07 Sistemi - tre.md'))).json();
+  assert.deepStrictEqual(q.questions, ['Perché <b>x</b>?', 'Come y?']);
+  assert.ok(q.milestone === null || Number.isInteger(q.milestone));
   const big = await (await get(encodeURIComponent('2026-11-09 Sistemi - grande.md'))).json();
   assert.strictEqual(big.tooBig, true);
   assert.deepStrictEqual(big.blocks, []);
