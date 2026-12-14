@@ -389,6 +389,17 @@ function dataAgeLine(da) {
   return h('div', { class: 'small muted', 'data-data-age': 'ok' }, `Dati aggiornati ${da.days === 0 ? 'oggi' : da.days === 1 ? 'ieri' : `${da.days} giorni fa`}`);
 }
 
+// Quando oggi è riposo o «Fatto per oggi»: la prossima voce di calendario («domani, 18:30, LLM e RAG, 30 min»). Senza dato niente riga.
+function nextSessionLine(ns, today) {
+  const m = ns && /^(\d{4})-(\d{2})-(\d{2})$/.exec(ns.date || '');
+  if (!m || !ns.area || !Number.isInteger(ns.minutes)) return null;
+  const n = dayDiff(today, ns.date);
+  if (!Number.isInteger(n) || n < 1) return null;
+  const wd = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'][new Date(Date.UTC(+m[1], m[2] - 1, +m[3])).getUTCDay()];
+  const label = n === 1 ? 'domani' : n >= 7 ? `tra ${n} giorni` : wd;
+  return h('p', { class: 'small muted next-session' }, `Prossima sessione: ${label}, ${ns.time}, ${ns.area}, ${ns.minutes} min`);
+}
+
 // Widget della serie: fiamma accesa se oggi c'è già studio, numero dei giorni di fila e i 7 giorni della settimana.
 // Ogni giorno ha il segno (✓ studio, – riposo, vuoto) e l'etichetta accessibile: il colore non è l'unico segnale.
 const SETTIMANA = ['lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica'];
@@ -459,6 +470,8 @@ async function pageOggi(main) {
     main.append(h('section', { class: 'card hero' }, h('div', { class: 'label' }, icon('fatto'), wait ? 'Tutto fatto, da verificare' : 'Programma completato'),
       h('p', { class: 'muted' }, wait ? 'Hai segnato tutti i passi: il tutor li verifica alla prossima sessione.' : 'Tutti i passi sono fatti. Il tutor può aggiungere una parte nuova.'), tutorLine(o.session)));
   }
+  const nsl = nextSessionLine(o.nextSession, o.date);
+  if (nsl) main.append(nsl);
   for (const v of o.verifyDue || []) {
     const { btn, holder } = tutorBtn(o.session, `Studio, ${v.title}, parte ${v.part}: verifica finale.${v.verification ? ` ${v.verification}` : ''}\nChiedo la verifica finale della parte.`);
     main.append(h('section', { class: 'card verify', 'aria-label': 'Verifica finale' },
