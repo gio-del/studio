@@ -2,8 +2,10 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const { createServer, readConfig } = require('../server');
+const { createData } = require('../lib/data');
 const { makeFixture } = require('./fixture');
 
 async function start(t) {
@@ -970,4 +972,85 @@ test('fatto con effort: riga estesa, valore non valido 400, niente doppioni, ann
   assert.strictEqual(a.parts[0].weeks[0].steps[1].pendingEffort, 'difficile');
   assert.deepStrictEqual(await (await call('POST', '/api/annulla', { area: 'algoritmi', type: 'fatto', step }, c)).json(), { ok: true });
   assert.strictEqual(fs.readFileSync(f, 'utf8').trim(), '');
+});
+
+// Link simbolici: la cartella dei dati può essere scritta da altri, quindi non si segue niente che ne esca.
+function outside(t) {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-fuori-'));
+  t.after(() => fs.rmSync(out, { recursive: true, force: true }));
+  return out;
+}
+
+test('segnalazioni.md link a un file esterno: errore e nessun contenuto copiato', async (t) => {
+  const { call, login, dir } = await start(t);
+  const c = await login();
+  const secret = path.join(outside(t), 'password');
+  fs.writeFileSync(secret, '- 2026-11-09 10:00 · algoritmi · ripassata · segreto\n');
+  const before = fs.readFileSync(secret, 'utf8');
+  const file = path.join(dir, 'segnalazioni.md');
+  fs.rmSync(file, { force: true });
+  fs.symlinkSync(secret, file);
+  assert.strictEqual((await call('POST', '/api/segnala', { area: 'algoritmi', type: 'altro', text: 'x' }, c)).status, 500);
+  assert.strictEqual((await call('POST', '/api/fatto', { area: 'algoritmi', part: 1, week: 1, step: 0, minutes: 30 }, c)).status, 500);
+  const data = createData(dir);
+  await assert.rejects(data.removeReport(() => true), /fuori da STUDIO_DIR/);
+  assert.deepStrictEqual((await data.feedback()).open, []);
+  assert.strictEqual(fs.lstatSync(file).isSymbolicLink(), true);
+  assert.strictEqual(fs.readFileSync(secret, 'utf8'), before);
+  assert.deepStrictEqual(fs.readdirSync(dir).filter((n) => n.endsWith('.tmp')), []);
+});
+
+test('link col nome del file temporaneo: il file puntato non cambia', async (t) => {
+  const { dir } = await start(t);
+  const target = path.join(outside(t), 'altro');
+  fs.writeFileSync(target, 'intatto\n');
+  fs.symlinkSync(target, path.join(dir, `.segnalazioni.md.${process.pid}.tmp`));
+  const data = createData(dir);
+  await data.appendReport({ area: 'algoritmi', type: 'altro', text: 'x' });
+  assert.strictEqual(await data.removeReport((r) => r.text === 'x'), true);
+  assert.strictEqual(fs.readFileSync(target, 'utf8'), 'intatto\n');
+  assert.strictEqual(fs.lstatSync(path.join(dir, 'segnalazioni.md')).isFile(), true);
+});
+
+test('link esterni in programma/, Schede/, Note/ e progressi.md: come file assenti', async (t) => {
+  const { dir } = await start(t);
+  const out = outside(t);
+  fs.writeFileSync(path.join(out, 'fuori.md'), '# Fuori\n\n## Parte 1: X\n\n### Settimana 1\n\n- [ ] segretissimo\n');
+  fs.writeFileSync(path.join(out, '2026-11-01 algoritmi - segretissimo.md'), '# segretissimo\n');
+  fs.writeFileSync(path.join(out, 'progressi.md'), '- 2026-11-09 · algoritmi · segretissimo · 90 min\n');
+  const link = (target, ...rel) => {
+    const p = path.join(dir, ...rel);
+    fs.rmSync(p, { recursive: true, force: true });
+    fs.mkdirSync(path.dirname(p), { recursive: true });
+    fs.symlinkSync(target, p);
+  };
+  const data = createData(dir, () => new Date(2026, 10, 9, 12, 5).getTime());
+  link(path.join(out, 'fuori.md'), 'programma', 'fuori.md');
+  link(path.join(out, 'progressi.md'), 'progressi.md');
+  link(out, 'Schede');
+  link(out, 'Note', 'algoritmi');
+  assert.ok(!(await data.areas()).includes('fuori'));
+  assert.deepStrictEqual((await data.progress()).rows, []);
+  assert.deepStrictEqual(await data.schede(), []);
+  assert.strictEqual(await data.scheda('2026-11-01 algoritmi - segretissimo.md'), null);
+  const found = await data.search('segretissimo');
+  assert.deepStrictEqual([found.passi, found.sessioni, found.note, found.schede], [[], [], [], []]);
+  await assert.rejects(data.riassunto(), /fuori da STUDIO_DIR/);
+  link(out, 'Note');
+  link(out, 'programma');
+  assert.deepStrictEqual((await data.search('segretissimo')).note, []);
+  assert.deepStrictEqual(await data.areas(), []);
+});
+
+test('STUDIO_DIR che è un link e link che restano dentro: tutto funziona', async (t) => {
+  const { dir } = await start(t);
+  const alias = path.join(outside(t), 'studio');
+  fs.symlinkSync(dir, alias);
+  fs.renameSync(path.join(dir, 'progressi.md'), path.join(dir, 'vero.md'));
+  fs.symlinkSync('vero.md', path.join(dir, 'progressi.md'));
+  const data = createData(alias);
+  assert.deepStrictEqual(await data.areas(), ['algoritmi', 'sistemi']);
+  assert.strictEqual((await data.progress()).rows.length, 6);
+  await data.appendReport({ area: 'algoritmi', type: 'altro', text: 'x' });
+  assert.ok((await data.feedback()).open.some((r) => r.text === 'x'));
 });
