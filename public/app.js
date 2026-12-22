@@ -319,22 +319,49 @@ function noteBtn(note) {
 }
 
 // «Chiedi al tutor»: copia il passo (così non va riscritto) e apre la sessione; se l'app conosce solo il nome dice dove andare.
+// Se la copia non riesce lo dice, con il testo da copiare a mano, e la sessione si apre solo dopo, con un altro tocco.
+const writeClipboard = (text) => new Promise((ok) => ok(navigator.clipboard.writeText(text)));
+function copyFailed(context, ...after) {
+  const text = h('textarea', { readonly: '', rows: '6', 'aria-label': 'Testo del passo' });
+  text.value = context;
+  const again = h('button', { class: 'btn', type: 'button', 'data-act': 'copia' }, 'Copia');
+  again.addEventListener('click', async () => {
+    try { await writeClipboard(context); } catch {
+      text.focus(); text.select();
+      if (!document.execCommand('copy')) { toast('Tieni premuto sul testo per copiarlo'); return; }
+    }
+    toast('Passo copiato: incollalo al tutor');
+  });
+  return h('div', { class: 'copy-failed' }, h('p', { class: 'small', role: 'alert' }, 'Non sono riuscito a copiare il passo'), text, h('div', { class: 'row-btn' }, again, after));
+}
 function tutorBtn(session, context) {
   if (!session || (!session.url && !session.name)) return { btn: null, holder: null };
-  const copy = () => { try { navigator.clipboard.writeText(context).then(() => toast('Passo copiato: incollalo al tutor'), () => {}); } catch { /* senza appunti si apre lo stesso */ } };
+  const holder = h('div');
+  const copied = () => toast('Passo copiato: incollalo al tutor');
   if (isHttp(session.url)) {
     const a = h('a', { class: 'btn ghost', href: session.url, rel: 'noopener noreferrer', target: '_blank', 'data-act': 'tutor' }, icon('tutor'), h('span', null, 'Chiedi al tutor'), icon('fuori', 'out'));
-    a.addEventListener('click', copy);
-    return { btn: a, holder: null };
+    let open = false;
+    let busy = false;
+    a.addEventListener('click', (e) => {
+      if (open) return; // il secondo «click», a copia riuscita, segue il link
+      e.preventDefault();
+      if (busy) return;
+      busy = true;
+      writeClipboard(context).then(() => {
+        holder.replaceChildren(); copied();
+        open = true; a.click(); open = false;
+      }, () => holder.replaceChildren(copyFailed(context, extBtn('Apri la sessione', session.url, 'ghost')))).finally(() => { busy = false; });
+    });
+    return { btn: a, holder };
   }
-  const holder = h('div');
   const b = h('button', { class: 'btn ghost', type: 'button', 'aria-expanded': 'false', 'data-act': 'tutor' }, icon('tutor'), h('span', null, 'Chiedi al tutor'));
-  let tip = null;
+  const where = `Apri la sessione «${session.name}» del tutor e incolla`;
   b.addEventListener('click', () => {
-    if (tip) { tip.remove(); tip = null; b.setAttribute('aria-expanded', 'false'); return; }
-    copy();
-    tip = h('p', { class: 'small muted hint' }, `Apri la sessione «${session.name}» del tutor e incolla: il passo è già copiato.`);
-    holder.append(tip); b.setAttribute('aria-expanded', 'true');
+    if (b.getAttribute('aria-expanded') === 'true') { holder.replaceChildren(); b.setAttribute('aria-expanded', 'false'); return; }
+    b.setAttribute('aria-expanded', 'true');
+    const show = (node) => { if (b.getAttribute('aria-expanded') === 'true') holder.replaceChildren(node); };
+    writeClipboard(context).then(() => { copied(); show(h('p', { class: 'small muted hint' }, `${where}: il passo è già copiato.`)); },
+      () => show(copyFailed(context, h('p', { class: 'small muted' }, `${where}.`))));
   });
   return { btn: b, holder };
 }

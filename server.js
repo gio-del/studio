@@ -7,6 +7,7 @@ const { createData } = require('./lib/data');
 const P = require('./lib/parser');
 
 const MAX_BODY = 4096;
+const MAX_URL = 2048;
 const FILES = {
   '/': ['index.html', 'text/html; charset=utf-8'], '/app.js': ['app.js', 'text/javascript; charset=utf-8'], '/style.css': ['style.css', 'text/css; charset=utf-8'],
   '/manifest.webmanifest': ['manifest.webmanifest', 'application/manifest+json; charset=utf-8'], '/icon.svg': ['icon.svg', 'image/svg+xml'],
@@ -20,6 +21,19 @@ const HEADERS = {
   'cache-control': 'no-store',
 };
 
+const sessionUrlOk = (u) => /^https?:\/\/\S+$/i.test(u);
+
+// Indirizzo attuale della sessione da STUDIO_SESSION_URL_FILE (una riga, solo https), riletto a ogni richiesta; altrimenti null.
+function fileSessionUrl(file) {
+  if (!file) return null;
+  try {
+    const st = fs.statSync(file);
+    if (!st.isFile() || st.size > MAX_URL) return null;
+    const u = fs.readFileSync(file, 'utf8').replace(/\r?\n$/, '');
+    return sessionUrlOk(u) && /^https:/i.test(u) ? u : null;
+  } catch { return null; }
+}
+
 function readConfig(env) {
   let password = env.AUTH_PASSWORD;
   if (!password && env.AUTH_PASSWORD_FILE) password = fs.readFileSync(env.AUTH_PASSWORD_FILE, 'utf8').replace(/\r?\n$/, '');
@@ -30,7 +44,8 @@ function readConfig(env) {
     port: Number(env.PORT || 8080),
     studioDir: path.resolve(env.STUDIO_DIR),
     // Facoltativi: dove aprire la sessione del tutor (URL http(s) o solo il nome); nessun valore nel repo.
-    sessionUrl: /^https?:\/\/\S+$/i.test(env.STUDIO_SESSION_URL || '') ? env.STUDIO_SESSION_URL : null,
+    sessionUrl: sessionUrlOk(env.STUDIO_SESSION_URL || '') ? env.STUDIO_SESSION_URL : null,
+    sessionUrlFile: env.STUDIO_SESSION_URL_FILE ? path.resolve(env.STUDIO_SESSION_URL_FILE) : null,
     sessionName: (env.STUDIO_SESSION_NAME || '').trim().slice(0, 60) || null,
     // Facoltativo: nome del vault di Obsidian per i link «Apri in Obsidian»; senza, i link non compaiono.
     obsidianVault: /^[^\u0000-\u001f\u007f]{1,100}$/.test((env.HS_OBSIDIAN_VAULT || '').trim()) ? env.HS_OBSIDIAN_VAULT.trim() : null,
@@ -171,7 +186,7 @@ function createServer({ config, now = Date.now }) {
     if (req.method === 'POST' && p === '/api/fatto') return fatto(req, res);
     if (req.method === 'POST' && p === '/api/annulla') return annulla(req, res);
     if (req.method !== 'GET') return send(res, 405, { error: 'Metodo non permesso' });
-    const session = { url: config.sessionUrl || null, name: config.sessionName || null };
+    const session = { url: fileSessionUrl(config.sessionUrlFile) || config.sessionUrl || null, name: config.sessionName || null };
     if (p === '/api/overview') return send(res, 200, { ...(await data.overview()), session });
     if (p === '/api/calendario') {
       const w = new URL(req.url, 'http://x').searchParams.get('w');
