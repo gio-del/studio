@@ -358,3 +358,19 @@ details.week > summary { font-size: .9375rem; }
 .verifiche-stat .vrow + .vrow { margin-top: var(--s3); padding-top: var(--s3); border-top: 1px solid var(--line); }
 .area-load .load-row + .load-row { margin-top: var(--s3); padding-top: var(--s3); border-top: 1px solid var(--line); }
 .area-load h2 { margin-top: 0; }
+
+/* Verifiche nell'app: una scheda per domanda, opzioni a tutta larghezza; la scelta si vede anche dal bordo */
+fieldset.question { display: block; min-width: 0; margin: 0 0 var(--s3); }
+.question p { margin: 0 0 var(--s2); }
+.q-text { font-size: 1.0625rem; font-weight: 650; }
+.choices { display: flex; flex-direction: column; gap: var(--s2); }
+.btn.choice { justify-content: flex-start; text-align: left; padding: var(--s2) var(--s3); color: var(--ink); font-weight: 500; }
+.btn.choice[aria-pressed="true"] { background: var(--primary-soft); border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); font-weight: 650; }
+.btn.choice:disabled { opacity: 1; }
+.btn.choice:disabled[aria-pressed="false"] { color: var(--muted); border-color: var(--line); }
+.q-verdict:not(:empty) { margin-top: var(--s3); }
+.q-verdict .chip { margin-bottom: var(--s2); }
+.check-end { margin: 0 0 var(--s3); }
+.check-end.ok { background: var(--ok-soft); border-color: var(--ok); }
+.check-end.ko { background: var(--warn-soft); border-color: var(--warn); }
+.wrong { margin: 0 0 var(--s5); }

@@ -487,14 +487,14 @@ test('interfaccia: login, pagine, telefono, tocchi ripetuti, XSS, segnalazione',
   await go('#/come-funziona');
   await waitFor('document.querySelector("main h1") && document.querySelector("main h1").textContent === "Come funziona"', 'come funziona');
   assert.strictEqual(await current(), 'Altro');
-  assert.strictEqual(await ev('document.querySelectorAll("section.how").length'), 7);
+  assert.strictEqual(await ev('document.querySelectorAll("section.how").length'), 8);
   assert.strictEqual(await ev('[...document.querySelectorAll("section.how p")].every((p) => p.textContent.length <= 240)'), true, 'sezioni corte');
   assert.strictEqual(await ev('!!document.querySelector("section.how a[href=\\"#/oggi\\"]") && !!document.querySelector("section.how a[href=\\"#/ripasso\\"]") && !!document.querySelector("section.how #sessione a")'), true);
   await noOverflow('come funziona'); await targets('come funziona');
   await go('#/altro');
   await waitFor('!!document.querySelector("main a.row[href=\\"#/come-funziona\\"]")', 'voce Come funziona in Altro');
   await ev('(() => { const a = document.querySelector("main a.row[href=\\"#/come-funziona\\"]"); a.click(); a.click(); a.click(); return true; })()');
-  await waitFor('document.querySelectorAll("section.how").length === 7 && document.querySelectorAll("main h1").length === 1', 'come funziona dopo i tocchi');
+  await waitFor('document.querySelectorAll("section.how").length === 8 && document.querySelectorAll("main h1").length === 1', 'come funziona dopo i tocchi');
 
   // Telefono stretto e largo, tema scuro: niente scroll orizzontale, etichette del menu che non si toccano
   for (const w of [340, 390]) {

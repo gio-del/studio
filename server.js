@@ -173,6 +173,54 @@ function createServer({ config, now = Date.now }) {
     return send(res, 200, removed ? { ok: true } : { ok: true, gone: true });
   }
 
+  // Domande di un passo, senza soluzioni. `passed`: il punteggio di una verifica già superata, in attesa del tutor.
+  async function findStep(area, part, week, index) {
+    const a = typeof area === 'string' ? await data.area(area) : null;
+    const step = a && a.parts.find((p) => p.n === part)?.weeks.find((w) => w.n === week)?.steps[index];
+    const block = step && step.check ? P.findCheck(await data.checks(area), part, week, step.text) : null;
+    return block ? { a, step, block } : null;
+  }
+  async function domande(req, res) {
+    const q = new URL(req.url, 'http://x').searchParams;
+    const num = (k) => (/^\d{1,4}$/.test(q.get(k) || '') ? Number(q.get(k)) : -1);
+    const found = await findStep(q.get('area'), num('part'), num('week'), num('index'));
+    if (!found) return send(res, 404, { error: 'Nessuna domanda per questo passo' });
+    const { a, step, block } = found;
+    return send(res, 200, { title: a.title, text: step.text, done: step.done, passed: step.checked || null,
+      ingresso: block.ingresso.map(P.publicQuestion), verifica: block.verifica.map(P.publicQuestion) });
+  }
+
+  // Correzione. `ingresso` e `ripasso` non scrivono niente; una `verifica` completa scrive una riga `verifica` per il tutor:
+  // non due uguali, e nessun'altra dopo che il passo è stato superato.
+  async function verifica(req, res) {
+    const b = await readJson(req);
+    if (!['ingresso', 'verifica', 'ripasso'].includes(b.section)) return send(res, 400, { error: 'Prova sconosciuta' });
+    const given = new Map((Array.isArray(b.answers) ? b.answers : []).filter((x) => x && typeof x.id === 'string'
+      && (Number.isInteger(x.a) || (typeof x.a === 'string' && x.a.length <= P.MAX_ANSWER))).map((x) => [x.id, x.a]));
+    const changed = () => send(res, 409, { error: 'Le domande sono cambiate: ricarica la pagina' });
+    if (b.section === 'ripasso') {
+      const a = typeof b.area === 'string' ? await data.area(b.area) : null;
+      if (!a) return send(res, 400, { error: 'Area sconosciuta' });
+      const results = (await data.checks(b.area)).flatMap((x) => x.verifica).filter((q) => given.has(q.id)).map((q) => P.gradeQuestion(q, given.get(q.id)));
+      return results.length ? send(res, 200, { results }) : changed();
+    }
+    const { part, week, index } = b.step && typeof b.step === 'object' ? b.step : {};
+    const found = await findStep(b.area, part, week, index);
+    if (!found) return send(res, 400, { error: 'Passo sconosciuto' });
+    const list = found.block[b.section];
+    if (!list.length || given.size !== list.length || !list.every((q) => given.has(q.id))) return changed();
+    const results = list.map((q) => P.gradeQuestion(q, given.get(q.id)));
+    const score = results.filter((r) => r.correct).length;
+    const out = { results, score, total: list.length };
+    if (b.section === 'ingresso') return send(res, 200, { ...out, passed: score === list.length });
+    if (found.step.done) return send(res, 400, { error: 'Passo già fatto' });
+    const text = P.verificaText(part, week, found.step.text, results);
+    const key = `${P.fattoKey(part, week, found.step.text)} `;
+    await data.appendReport({ area: b.area, type: 'verifica', text }, (cur) => P.parseReports(cur)
+      .some((r) => r.type === 'verifica' && r.area === b.area && (r.text === text || (r.text.startsWith(key) && P.parseVerifica(r.text)?.passed))));
+    return send(res, 200, { ...out, passed: P.checkPassed(score, list.length) });
+  }
+
   async function api(req, res, p) {
     if (req.method === 'POST' && p === '/api/login') {
       const b = await readJson(req);
@@ -189,6 +237,7 @@ function createServer({ config, now = Date.now }) {
     if (req.method === 'POST' && p === '/api/segnala') return segnala(req, res);
     if (req.method === 'POST' && p === '/api/fatto') return fatto(req, res);
     if (req.method === 'POST' && p === '/api/annulla') return annulla(req, res);
+    if (req.method === 'POST' && p === '/api/verifica') return verifica(req, res);
     if (req.method !== 'GET') return send(res, 405, { error: 'Metodo non permesso' });
     const session = { url: fileSessionUrl(config.sessionUrlFile) || config.sessionUrl || null, name: config.sessionName || null };
     if (p === '/api/overview') return send(res, 200, { ...(await data.overview()), session, notices: notices() });
@@ -199,6 +248,8 @@ function createServer({ config, now = Date.now }) {
       if (!/^[+-]?\d{1,3}$/.test(w) || n < -12 || n > 1) return send(res, 400, { error: 'Settimana non valida' });
       return send(res, 200, await data.calendar(n));
     }
+    if (p === '/api/domande') return send(res, 200, { questions: await data.questions(), titles: await data.titles() });
+    if (p === '/api/verifica') return domande(req, res);
     if (p === '/api/obiettivi') return send(res, 200, await data.goals());
     if (p === '/api/schede') return send(res, 200, { schede: await data.schede() });
     if (p.startsWith('/api/schede/')) {
