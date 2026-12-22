@@ -5,6 +5,7 @@ const path = require('node:path');
 const { createAuth } = require('./lib/auth');
 const { createData } = require('./lib/data');
 const P = require('./lib/parser');
+const { createNotices } = require('./lib/notices');
 
 const MAX_BODY = 4096;
 const MAX_URL = 2048;
@@ -47,6 +48,8 @@ function readConfig(env) {
     sessionUrl: sessionUrlOk(env.STUDIO_SESSION_URL || '') ? env.STUDIO_SESSION_URL : null,
     sessionUrlFile: env.STUDIO_SESSION_URL_FILE ? path.resolve(env.STUDIO_SESSION_URL_FILE) : null,
     sessionName: (env.STUDIO_SESSION_NAME || '').trim().slice(0, 60) || null,
+    // Facoltativo: file degli avvisi di chi ospita l'app, mostrati in «Oggi».
+    noticesFile: env.STUDIO_NOTICES_FILE ? path.resolve(env.STUDIO_NOTICES_FILE) : null,
     // Facoltativo: nome del vault di Obsidian per i link «Apri in Obsidian»; senza, i link non compaiono.
     obsidianVault: /^[^\u0000-\u001f\u007f]{1,100}$/.test((env.HS_OBSIDIAN_VAULT || '').trim()) ? env.HS_OBSIDIAN_VAULT.trim() : null,
     goalMinutes: P.parseGoal(env),
@@ -59,6 +62,7 @@ function readConfig(env) {
 function createServer({ config, now = Date.now }) {
   const data = createData(config.studioDir, now, { obsidianVault: config.obsidianVault, goalMinutes: config.goalMinutes });
   const auth = createAuth({ user: config.user, password: config.password, now, stateDir: config.stateDir });
+  const notices = createNotices(config.noticesFile, now);
   const publicDir = path.join(__dirname, 'public');
 
   function send(res, status, body, extra = {}) {
@@ -187,7 +191,7 @@ function createServer({ config, now = Date.now }) {
     if (req.method === 'POST' && p === '/api/annulla') return annulla(req, res);
     if (req.method !== 'GET') return send(res, 405, { error: 'Metodo non permesso' });
     const session = { url: fileSessionUrl(config.sessionUrlFile) || config.sessionUrl || null, name: config.sessionName || null };
-    if (p === '/api/overview') return send(res, 200, { ...(await data.overview()), session });
+    if (p === '/api/overview') return send(res, 200, { ...(await data.overview()), session, notices: notices() });
     if (p === '/api/calendario') {
       const w = new URL(req.url, 'http://x').searchParams.get('w');
       if (w === null) return send(res, 200, await data.calendar());

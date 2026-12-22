@@ -68,7 +68,7 @@ test('panoramica e area: solo aree dal nome valido, link non sicuri senza url', 
   // il widget della serie: solo aggiunte, i campi esistenti restano (lun 9 nov: studio oggi, senza calendario nessun riposo)
   assert.deepStrictEqual(ov.streakWeek.days.map((d) => `${d.date}:${d.state}:${d.today}`), ['2026-11-09:studio:true', ...['10', '11', '12', '13', '14', '15'].map((n) => `2026-11-${n}:vuoto:false`)]);
   assert.strictEqual(ov.streakWeek.todayDone, true);
-  assert.deepStrictEqual(Object.keys(ov), ['date', 'todayMinutes', 'week', 'weekPace', 'streak', 'streakWeek', 'lastSession', 'missedYesterday', 'todayPlan', 'nextSession', 'areas', 'verifyDue', 'focus', 'later', 'gapsTotal', 'firstGaps', 'schedeDaRileggere', 'dataAge', 'session'], 'campi esistenti con lo stesso nome, più dataAge');
+  assert.deepStrictEqual(Object.keys(ov), ['date', 'todayMinutes', 'week', 'weekPace', 'streak', 'streakWeek', 'lastSession', 'missedYesterday', 'todayPlan', 'nextSession', 'areas', 'verifyDue', 'focus', 'later', 'gapsTotal', 'firstGaps', 'schedeDaRileggere', 'dataAge', 'session', 'notices'], 'campi esistenti con lo stesso nome, più dataAge');
   assert.deepStrictEqual(ov.lastSession, { date: '2026-11-09', area: 'sistemi', days: 0 }, 'riga più recente (a parità di data l\'ultima del file)');
   const algo = ov.areas[0];
   assert.deepStrictEqual([algo.done, algo.total, algo.week, algo.next.text], [1, 5, 1, 'Array e stringhe']);
@@ -1114,4 +1114,40 @@ test('schede oltre il limite: restano le 300 più recenti, i file senza data non
   const one = await call('GET', `/api/schede/${encodeURIComponent(newest)}`, null, c);
   assert.strictEqual(one.status, 200);
   assert.strictEqual((await get('/api/cerca?q=comunissimo')).schede[0].name, newest, 'anche con più di 30 risultati');
+});
+
+test('avvisi di chi ospita l\'app: STUDIO_NOTICES_FILE in /api/overview, dato non fidato, cache breve', async (t) => {
+  const dir = makeFixture();
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-notices-'));
+  const file = path.join(tmp, 'notices.json');
+  let clock = new Date(2026, 10, 9, 12, 5).getTime();
+  const server = createServer({ config: readConfig({ STUDIO_DIR: dir, AUTH_PASSWORD: 'segreto', STUDIO_NOTICES_FILE: file }), now: () => clock });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  t.after(() => { server.close(); fs.rmSync(dir, { recursive: true, force: true }); fs.rmSync(tmp, { recursive: true, force: true }); });
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const cookie = (await fetch(`${base}/api/login`, { method: 'POST', body: JSON.stringify({ user: 'studio', password: 'segreto' }) })).headers.get('set-cookie').split(';')[0];
+  const get = async () => { clock += 60000; return (await (await fetch(`${base}/api/overview`, { headers: { cookie } })).json()).notices; };
+  const write = (v) => fs.writeFileSync(file, typeof v === 'string' ? v : JSON.stringify(v));
+  const n = (id, extra) => ({ id, text: `Avviso ${id}`, since: '2026-11-09T09:30Z', ...extra });
+
+  assert.deepStrictEqual(await get(), [], 'file assente');
+  write({ notices: [n('a')] });
+  assert.deepStrictEqual(await get(), [n('a')]);
+  write({ notices: [n('b')] });
+  clock += 1000; // un secondo dopo l'ultima lettura: vale la cache
+  assert.deepStrictEqual((await (await fetch(`${base}/api/overview`, { headers: { cookie } })).json()).notices, [n('a')]);
+  assert.deepStrictEqual(await get(), [n('b')]);
+  for (const bad of ['{rotto', 'null', '[]', '{"notices":"x"}', JSON.stringify({ notices: [n('a')], x: 'y'.repeat(70000) })]) {
+    write(bad);
+    assert.deepStrictEqual(await get(), [], bad.slice(0, 30));
+  }
+  write({ notices: [null, 'x', n(''), n(1), n('s', { since: '2026-02-30T10:00Z' }), n('t', { since: 'ieri' }), n('v', { text: '  ' }), ...[1, 2, 3, 4, 5, 6, 7].map((i) => n(`ok${i}`))] });
+  assert.deepStrictEqual((await get()).map((x) => x.id), ['ok1', 'ok2', 'ok3', 'ok4', 'ok5'], 'voci non valide scartate, al massimo 5');
+  write({ notices: [n('lungo', { text: 'è'.repeat(400), extra: 'no' })] });
+  assert.deepStrictEqual(await get(), [n('lungo', { text: `${'è'.repeat(299)}…` })]);
+  write({ notices: [n('h', { text: '<img src=x onerror=alert(1)>' })] });
+  assert.strictEqual((await get())[0].text, '<img src=x onerror=alert(1)>', 'resta testo');
+  fs.rmSync(file);
+  fs.mkdirSync(file);
+  assert.deepStrictEqual(await get(), [], 'non è un file');
 });
