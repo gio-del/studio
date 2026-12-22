@@ -33,6 +33,8 @@ const ICONS = {
   indietro: [['path', { d: 'M15 6l-6 6 6 6' }]],
   fuori: [['path', { d: 'M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5' }]],
   segnala: [['path', { d: 'M5 21V4h11l-2 4 2 4H5' }]],
+  telefono: [['rect', { x: 7, y: 3, width: 10, height: 18, rx: 2 }], ['path', { d: 'M11 17.5h2' }]],
+  pc: [['rect', { x: 4, y: 5, width: 16, height: 11, rx: 1.5 }], ['path', { d: 'M2 19h20' }]],
   tempo: [['circle', { cx: 12, cy: 12, r: 9 }], ['path', { d: 'M12 7v5l3 2' }]],
   libro: [['path', { d: 'M5 4h13a1 1 0 0 1 1 1v15H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h12' }]],
   tutor: [['path', { d: 'M4 5h16v11H9l-5 4z' }]],
@@ -117,9 +119,30 @@ function bar(done, total) {
   const s = h('span'); s.style.width = `${pct}%`; b.append(s);
   return b;
 }
+// Dove si fa un passo (campo `place` scritto dal tutor): icona e parola; senza campo, niente.
+const PLACES = { telefono: 'Dal telefono', pc: 'Serve il PC' };
+const placeChip = (s) => (s && PLACES[s.place] ? chip(PLACES[s.place], 'place', s.place) : null);
+const placeLine = (s) => (placeChip(s) ? h('div', { class: 'chips place-line' }, placeChip(s)) : null);
+// Al telefono o al PC: la scelta dell'interruttore (nel browser), altrimenti guscio Android o schermo stretto.
+let placeChoice = null;
+function onPhone() {
+  try { placeChoice = localStorage.getItem('dove'); } catch { /* vale solo per questa visita */ }
+  if (placeChoice === 'telefono' || placeChoice === 'pc') return placeChoice === 'telefono';
+  return /Android.*; wv\)/.test(navigator.userAgent) || matchMedia('(max-width: 899px)').matches;
+}
+function placeSwitch(phone, onPick) {
+  return h('div', { class: 'seg place-switch', role: 'group', 'aria-label': 'Dove sei' }, [['telefono', 'Sono al telefono'], ['pc', 'Sono al PC']].map(([v, label]) =>
+    h('button', { type: 'button', 'data-place': v, 'aria-pressed': String(phone === (v === 'telefono')), onclick: () => {
+      placeChoice = v;
+      try { localStorage.setItem('dove', v); } catch { /* vale solo per questa visita */ }
+      onPick(v);
+    } }, label)));
+}
 // «Oggi: 30 di 45 min» (minuti di progressi.md contro quelli in calendario); a obiettivo raggiunto, «Fatto per oggi».
 // «Ho solo N minuti»: il primo passo aperto dell'area di oggi che ci sta (solo in pagina, nulla viene scritto).
 function shortBox(f, open) {
+  // al telefono i passi «Dal telefono» vengono prima; l'ordine tra gli altri non cambia
+  if (onPhone()) open = [...open].sort((x, y) => (y.place === 'telefono') - (x.place === 'telefono'));
   const out = h('div', { class: 'short-out' });
   const btns = [15, 30, 60].map((m) => {
     const b = h('button', { class: 'btn ghost', type: 'button', 'data-min': String(m), 'aria-pressed': 'false' }, `${m} min`);
@@ -127,7 +150,7 @@ function shortBox(f, open) {
       for (const x of btns) x.setAttribute('aria-pressed', String(x === b));
       const hit = open.find((x) => x.minutes <= m);
       out.replaceChildren(hit
-        ? h('div', { class: 'short-step' }, h('p', { class: 'step' }, hit.text), hit.time ? h('p', { class: 'where time' }, icon('tempo'), hit.time) : null,
+        ? h('div', { class: 'short-step' }, h('p', { class: 'step' }, hit.text), placeLine(hit), hit.time ? h('p', { class: 'where time' }, icon('tempo'), hit.time) : null,
           stepBody(f.area, f.title, { part: hit.part, week: hit.week, index: hit.index }, hit, null, () => route()))
         : h('p', { class: 'small short-none' }, 'Nessun passo così corto: vai avanti con il prossimo'));
     });
@@ -475,21 +498,34 @@ async function pageOggi(main) {
   if (dueCard) main.append(dueCard);
   const f = o.focus && by[o.focus.area];
   if (f && f.next) {
-    const n = f.next;
     const idle = dayDiff(f.last, o.date);
-    const label = o.focus.reason === 'calendario' ? [icon('calendario'), `In calendario oggi · ${o.focus.time} · ${o.focus.minutes} min`]
-      : [icon('oggi'), !f.last ? 'Suggerita: non ancora iniziata' : idle > 1 ? `Suggerita: ferma da ${idle} giorni` : idle === 1 ? 'Suggerita: ferma da ieri' : 'Suggerita'];
-    main.append(h('section', { class: 'card hero', 'aria-label': 'Da studiare oggi' },
-      h('div', { class: 'label' }, label),
-      h('h2', null, h('a', { href: areaHref(f.area) }, f.title)),
-      h('div', { class: 'where' }, `Parte ${f.part.n}${f.part.title ? ` · ${f.part.title}` : ''} · settimana ${f.week}`),
-      h('p', { class: 'step' }, n.text),
-      n.time ? h('p', { class: 'where time' }, icon('tempo'), n.time) : null,
-      todayLine(o.focus, o.todayMinutes),
-      o.missedYesterday ? h('p', { class: 'small missed' }, `Ieri: ${areaName(o.missedYesterday.area, Object.fromEntries(o.areas.map((x) => [x.area, x.title])))}, ${o.missedYesterday.minutes} min non fatti`) : null,
-      shortBox(f, o.focus.open || []),
-      stepBody(f.area, f.title, { part: n.part, week: n.week, index: n.index }, n, o.session, () => route()),
-      h('a', { class: 'more-link', href: areaHref(f.area) }, 'Tutto il programma dell’area', icon('avanti'))));
+    const label = () => (o.focus.reason === 'calendario' ? [icon('calendario'), `In calendario oggi · ${o.focus.time} · ${o.focus.minutes} min`]
+      : [icon('oggi'), !f.last ? 'Suggerita: non ancora iniziata' : idle > 1 ? `Suggerita: ferma da ${idle} giorni` : idle === 1 ? 'Suggerita: ferma da ieri' : 'Suggerita']);
+    const open = o.focus.open || [];
+    const card = h('section', { class: 'card hero', 'aria-label': 'Da studiare oggi' });
+    const draw = () => {
+      // al telefono il primo passo «Dal telefono», anche se in programma ne viene prima un altro
+      const hit = onPhone() ? open.find((x) => x.place === 'telefono') : null;
+      const n = hit && !(hit.part === f.next.part && hit.week === f.next.week && hit.index === f.next.index) ? hit : f.next;
+      const partTitle = n === f.next ? f.part.title : n.partTitle;
+      card.replaceChildren(...[
+        h('div', { class: 'label' }, label()),
+        h('h2', null, h('a', { href: areaHref(f.area) }, f.title)),
+        h('div', { class: 'where' }, `Parte ${n.part}${partTitle ? ` · ${partTitle}` : ''} · settimana ${n.week}`),
+        open.some((x) => x.place) ? placeSwitch(onPhone(), (v) => { draw(); card.querySelector(`[data-place=${v}]`).focus(); }) : null,
+        h('p', { class: 'step' }, n.text),
+        placeLine(n),
+        n.time ? h('p', { class: 'where time' }, icon('tempo'), n.time) : null,
+        todayLine(o.focus, o.todayMinutes),
+        o.missedYesterday ? h('p', { class: 'small missed' }, `Ieri: ${areaName(o.missedYesterday.area, Object.fromEntries(o.areas.map((x) => [x.area, x.title])))}, ${o.missedYesterday.minutes} min non fatti`) : null,
+        shortBox(f, open),
+        stepBody(f.area, f.title, { part: n.part, week: n.week, index: n.index }, n, o.session, () => route()),
+        n === f.next ? null : h('div', { class: 'after-step' }, h('p', { class: 'small muted' }, 'Poi, il prossimo in ordine di programma:'), h('p', null, f.next.text), placeLine(f.next)),
+        h('a', { class: 'more-link', href: areaHref(f.area) }, 'Tutto il programma dell’area', icon('avanti')),
+      ].filter(Boolean));
+    };
+    draw();
+    main.append(card);
   } else {
     const wait = o.areas.some((x) => x.pending);
     main.append(h('section', { class: 'card hero' }, h('div', { class: 'label' }, icon('fatto'), wait ? 'Tutto fatto, da verificare' : 'Programma completato'),
@@ -541,7 +577,7 @@ function docsBlock(docs) {
 // le sue azioni: qui è una riga che riporta lì, così il titolo non si legge due volte aperto.
 function stepItem(a, p, w, s, i, isNext) {
   const state = icon(s.done ? 'fatto' : isNext ? 'prossimo' : 'dafare', 'state');
-  const label = h('span', { class: 'grow' }, h('span', { class: 'sr' }, s.done ? 'Fatto: ' : isNext ? 'Adesso: ' : s.pending ? 'Da verificare: ' : 'Da fare: '), h('span', { class: 'step-text' }, s.text),
+  const label = h('span', { class: 'grow' }, h('span', { class: 'sr' }, s.done ? 'Fatto: ' : isNext ? 'Adesso: ' : s.pending ? 'Da verificare: ' : 'Da fare: '), h('span', { class: 'step-text' }, s.text), placeLine(s),
     isNext ? h('span', { class: 'small tag' }, 'Adesso, in cima alla pagina') : s.pending && !s.done ? h('span', { class: 'small tag' }, pendingText(s.pending, s.pendingEffort, s.pendingAge)) : null);
   if (isNext) {
     const up = h('button', { class: 'step', type: 'button', 'data-act': 'adesso' }, state, label, icon('su', 'chev'));
@@ -572,6 +608,7 @@ async function pageArea(main, name) {
     main.append(h('section', { class: 'card hero', id: 'adesso', tabindex: '-1', 'aria-label': 'Il prossimo passo' },
       h('div', { class: 'label' }, icon('prossimo'), 'Il prossimo passo'),
       h('p', { class: 'step' }, s.text),
+      placeLine(s),
       h('p', { class: 'where' }, meta(`Parte ${nx.part}${pt.title ? `: ${pt.title}` : ''}`, `settimana ${nx.week}`, s.time)),
       stepBody(a.area, a.title, { part: nx.part, week: nx.week, index: nx.index }, s, a.session, () => route())));
   } else if (a.total) {
@@ -641,7 +678,7 @@ async function pageComeFunziona(main) {
   const t = tutorLine(session);
   main.append(h('a', { class: 'back', href: '#/altro' }, icon('indietro'), 'Altro'), h('h1', null, 'Come funziona'),
     h('p', { class: 'lead' }, 'Studio ti dice cosa fare adesso. Il tutor scrive il programma, l’app lo mostra, i tuoi appunti stanno in Obsidian.'),
-    sec('oggi', 'Ogni giorno', '«Oggi» sceglie un’area (quella in calendario, altrimenti quella ferma da più tempo) e ne mostra il prossimo passo. Apri la risorsa, studia, poi tocca «Fatto», conferma i minuti e, se vuoi, di’ com’è stato.', go('#/oggi', 'Apri Oggi')),
+    sec('oggi', 'Ogni giorno', '«Oggi» sceglie un’area (in calendario, o la più ferma) e mostra il prossimo passo; al telefono, prima uno «Dal telefono». Apri la risorsa, studia, tocca «Fatto», conferma i minuti e, se vuoi, di’ com’è stato.', go('#/oggi', 'Apri Oggi')),
     sec('fatto', 'Dopo «Fatto»', 'Il passo resta «da verificare»: alla sessione successiva il tutor ti fa qualche domanda e lo chiude. Intanto l’app ti propone il passo dopo.'),
     sec('tutor', 'Il tutor', 'È l’assistente che scrive e corregge il programma, in una sessione a parte. «Chiedi al tutor» copia il passo e apre la sessione: incolla e scrivi la domanda.', t),
     sec('nota', 'Le note', '«Nuova nota», dentro un passo, apre Obsidian con la nota già pronta: una per passo, nella cartella Studio/Note. Il tutor le legge ma non le cambia.'),
@@ -1054,7 +1091,7 @@ async function pageCerca(main, q) {
   const out = h('div', { id: 'risultati', 'aria-live': 'polite' });
   main.append(h('form', { class: 'search', role: 'search', onsubmit: (e) => e.preventDefault() }, input), out);
   const group = (title, items) => (items.length ? h('section', { class: 'card group' }, h('h2', null, `${title} (${items.length})`), h('div', { class: 'list' }, items)) : null);
-  const row = (href, title, sub) => h('a', { class: 'row', href }, h('span', { class: 'grow' }, h('span', { class: 'title' }, title), sub ? h('span', { class: 'small muted sub' }, sub) : null), icon('avanti', 'chev'));
+  const row = (href, title, sub, extra) => h('a', { class: 'row', href }, h('span', { class: 'grow' }, h('span', { class: 'title' }, title), sub ? h('span', { class: 'small muted sub' }, sub) : null, extra || null), icon('avanti', 'chev'));
   let tick = 0, timer = null;
   async function run() {
     const my = ++tick;
@@ -1065,7 +1102,7 @@ async function pageCerca(main, q) {
     if (my !== tick) return;
     const titles = Object.fromEntries(r.passi.map((p) => [p.area, p.title]));
     const blocks = [
-      group('Passi', r.passi.map((p) => row(areaHref(p.area), p.text, `${p.title} · Parte ${p.part}, settimana ${p.week}${p.done ? ' · fatto' : ''}`))),
+      group('Passi', r.passi.map((p) => row(areaHref(p.area), p.text, `${p.title} · Parte ${p.part}, settimana ${p.week}${p.done ? ' · fatto' : ''}`, placeLine(p)))),
       group('Lacune aperte', r.lacune.map((g) => row('#/ripasso', g.text, areaName(g.area, titles)))),
       group('Note', r.note.map(docRow)),
       group('Schede', r.schede.map(docRow)),
