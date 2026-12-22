@@ -678,7 +678,7 @@ async function pageComeFunziona(main) {
   const t = tutorLine(session);
   main.append(h('a', { class: 'back', href: '#/altro' }, icon('indietro'), 'Altro'), h('h1', null, 'Come funziona'),
     h('p', { class: 'lead' }, 'Studio ti dice cosa fare adesso. Il tutor scrive il programma, l’app lo mostra, i tuoi appunti stanno in Obsidian.'),
-    sec('oggi', 'Ogni giorno', '«Oggi» sceglie un’area (quella in calendario, altrimenti quella ferma da più tempo) e ne mostra il prossimo passo. Apri la risorsa, studia, poi tocca «Fatto», conferma i minuti e, se vuoi, di’ com’è stato. Al telefono propone prima un passo «Dal telefono»; «Sono al telefono» e «Sono al PC» cambiano la scelta.', go('#/oggi', 'Apri Oggi')),
+    sec('oggi', 'Ogni giorno', '«Oggi» sceglie un’area (in calendario, o la più ferma) e mostra il prossimo passo; al telefono, prima uno «Dal telefono». Apri la risorsa, studia, tocca «Fatto», conferma i minuti e, se vuoi, di’ com’è stato.', go('#/oggi', 'Apri Oggi')),
     sec('fatto', 'Dopo «Fatto»', 'Il passo resta «da verificare»: alla sessione successiva il tutor ti fa qualche domanda e lo chiude. Intanto l’app ti propone il passo dopo.'),
     sec('tutor', 'Il tutor', 'È l’assistente che scrive e corregge il programma, in una sessione a parte. «Chiedi al tutor» copia il passo e apre la sessione: incolla e scrivi la domanda.', t),
     sec('nota', 'Le note', '«Nuova nota», dentro un passo, apre Obsidian con la nota già pronta: una per passo, nella cartella Studio/Note. Il tutor le legge ma non le cambia.'),
