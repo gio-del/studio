@@ -126,7 +126,7 @@ const placeLine = (s) => (placeChip(s) ? h('div', { class: 'chips place-line' },
 // Al telefono o al PC: la scelta dell'interruttore (nel browser), altrimenti guscio Android o schermo stretto.
 let placeChoice = null;
 function onPhone() {
-  try { placeChoice = localStorage.getItem('dove') || placeChoice; } catch { /* vale solo per questa visita */ }
+  try { placeChoice = localStorage.getItem('dove'); } catch { /* vale solo per questa visita */ }
   if (placeChoice === 'telefono' || placeChoice === 'pc') return placeChoice === 'telefono';
   return /Android.*; wv\)/.test(navigator.userAgent) || matchMedia('(max-width: 899px)').matches;
 }
