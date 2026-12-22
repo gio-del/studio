@@ -68,7 +68,7 @@ test('panoramica e area: solo aree dal nome valido, link non sicuri senza url', 
   // il widget della serie: solo aggiunte, i campi esistenti restano (lun 9 nov: studio oggi, senza calendario nessun riposo)
   assert.deepStrictEqual(ov.streakWeek.days.map((d) => `${d.date}:${d.state}:${d.today}`), ['2026-11-09:studio:true', ...['10', '11', '12', '13', '14', '15'].map((n) => `2026-11-${n}:vuoto:false`)]);
   assert.strictEqual(ov.streakWeek.todayDone, true);
-  assert.deepStrictEqual(Object.keys(ov), ['date', 'todayMinutes', 'week', 'weekPace', 'streak', 'streakWeek', 'lastSession', 'missedYesterday', 'todayPlan', 'nextSession', 'areas', 'verifyDue', 'focus', 'later', 'gapsTotal', 'firstGaps', 'schedeDaRileggere', 'dataAge', 'session'], 'campi esistenti con lo stesso nome, più dataAge');
+  assert.deepStrictEqual(Object.keys(ov), ['date', 'todayMinutes', 'week', 'weekPace', 'streak', 'streakWeek', 'lastSession', 'missedYesterday', 'todayPlan', 'nextSession', 'areas', 'verifyDue', 'focus', 'later', 'gapsTotal', 'firstGaps', 'schedeDaRileggere', 'dataAge', 'session', 'notices'], 'campi esistenti con lo stesso nome, più dataAge');
   assert.deepStrictEqual(ov.lastSession, { date: '2026-11-09', area: 'sistemi', days: 0 }, 'riga più recente (a parità di data l\'ultima del file)');
   const algo = ov.areas[0];
   assert.deepStrictEqual([algo.done, algo.total, algo.week, algo.next.text], [1, 5, 1, 'Array e stringhe']);
@@ -1134,7 +1134,7 @@ test('avvisi di chi ospita l\'app: STUDIO_NOTICES_FILE in /api/overview, dato no
   write({ notices: [n('a')] });
   assert.deepStrictEqual(await get(), [n('a')]);
   write({ notices: [n('b')] });
-  clock -= 59000; // un secondo dopo l'ultima lettura: vale la cache
+  clock += 1000; // un secondo dopo l'ultima lettura: vale la cache
   assert.deepStrictEqual((await (await fetch(`${base}/api/overview`, { headers: { cookie } })).json()).notices, [n('a')]);
   assert.deepStrictEqual(await get(), [n('b')]);
   for (const bad of ['{rotto', 'null', '[]', '{"notices":"x"}', JSON.stringify({ notices: [n('a')], x: 'y'.repeat(70000) })]) {
