@@ -991,7 +991,7 @@ test('segnalazioni.md link a un file esterno: errore e nessun contenuto copiato'
   fs.rmSync(file, { force: true });
   fs.symlinkSync(secret, file);
   assert.strictEqual((await call('POST', '/api/segnala', { area: 'algoritmi', type: 'altro', text: 'x' }, c)).status, 500);
-  assert.strictEqual((await call('POST', '/api/fatto', { area: 'algoritmi', part: 1, week: 1, step: 0, minutes: 30 }, c)).status, 500);
+  assert.strictEqual((await call('POST', '/api/fatto', { area: 'algoritmi', step: { part: 1, week: 1, index: 1 }, minutes: 30 }, c)).status, 500);
   const data = createData(dir);
   await assert.rejects(data.removeReport(() => true), /fuori da STUDIO_DIR/);
   assert.deepStrictEqual((await data.feedback()).open, []);
