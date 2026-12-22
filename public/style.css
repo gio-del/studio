@@ -314,8 +314,8 @@ details.week > summary { font-size: .9375rem; }
 /* «Fatto»: facile, giusto, difficile; la scelta si vede anche dal bordo più spesso, non solo dal colore */
 .effort { border: 0; margin: var(--s3) 0 0; padding: 0; min-width: 0; }
 .effort legend { padding: 0; margin: 0 0 var(--s1); font-weight: 650; font-size: .875rem; }
-.effort > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); }
-.effort .btn { padding: 0 var(--s1); }
+.effort > div { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.effort .btn { flex: 1 1 auto; padding: 0 var(--s2); white-space: nowrap; }
 .effort .btn[aria-pressed="true"] { background: var(--primary-soft); border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
 
 .short { margin: 0 0 var(--s3); }
