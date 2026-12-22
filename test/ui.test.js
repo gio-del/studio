@@ -354,6 +354,16 @@ test('interfaccia: login, pagine, telefono, tocchi ripetuti, XSS, segnalazione',
   assert.strictEqual(await ev('document.querySelectorAll("form.done-form").length'), 1, 'tocchi ripetuti, un solo modulo');
   assert.strictEqual(await ev('document.querySelector("form.done-form input").value'), '180', '3 h proposte come 180 minuti');
   await noOverflow('modulo fatto'); await targets('modulo fatto');
+  // facile/giusto/difficile: nessuna preselezionata, una sola alla volta, un secondo tocco la toglie
+  const pressed = () => ev('[...document.querySelectorAll("form.done-form [data-effort][aria-pressed=true]")].map((b) => b.dataset.effort).join()');
+  const tapEffort = (v, n = 1) => ev(`(() => { for (let i = 0; i < ${n}; i++) document.querySelector("form.done-form [data-effort=${v}]").click(); return true; })()`);
+  assert.strictEqual(await ev('document.querySelectorAll("form.done-form [data-effort]").length'), 3);
+  assert.strictEqual(await pressed(), '');
+  await tapEffort('facile', 3); assert.strictEqual(await pressed(), 'facile');
+  await tapEffort('giusto'); assert.strictEqual(await pressed(), 'giusto');
+  await tapEffort('giusto'); assert.strictEqual(await pressed(), '');
+  await tapEffort('difficile', 5); assert.strictEqual(await pressed(), 'difficile');
+  await noOverflow('scelta fatto'); await targets('scelta fatto');
   await ev('document.querySelector("form.done-form input").value = "0"');
   await ev('document.querySelector("form.done-form button[type=submit]").click()');
   await waitFor('document.querySelector("form.done-form .error").textContent.length > 0', 'minuti non validi');
@@ -366,16 +376,16 @@ test('interfaccia: login, pagine, telefono, tocchi ripetuti, XSS, segnalazione',
   await waitFor('document.querySelector("#adesso .step") && /^Passo <script>/.test(document.querySelector("#adesso .step").textContent)', 'la cima mostra il passo dopo');
   const rows = fs.readFileSync(path.join(dir, 'segnalazioni.md'), 'utf8').split('\n').filter(Boolean);
   assert.strictEqual(rows.length, 2, 'tre tocchi su Invia, una riga in più');
-  assert.match(rows[1], /\| algoritmi \| fatto \| \[passo: Parte 1, Settimana 1, Array e stringhe\] 45 min$/);
+  assert.match(rows[1], /\| algoritmi \| fatto \| \[passo: Parte 1, Settimana 1, Array e stringhe\] 45 min \| difficile$/);
   const fatto = 'document.querySelectorAll("ul.steps li")[1]';
-  assert.match(await ev(fatto + '.textContent'), /Array e stringhe.*Da verificare con il tutor · 45 min/);
+  assert.match(await ev(fatto + '.textContent'), /Array e stringhe.*Da verificare con il tutor · 45 min · difficile/);
   assert.strictEqual(await ev('!!' + fatto + '.querySelector("[data-act=fatto]")'), false, 'niente secondo «Fatto» sul passo');
   assert.strictEqual(await ev('document.querySelectorAll("main script").length'), 0);
   assert.strictEqual(await ev('document.querySelectorAll("#adesso [data-act=fatto]").length'), 1);
   // ricaricata la pagina resta così
   await ev('route().then(() => true)');
   await waitFor('!!document.querySelector("ul.steps")', 'area ricaricata');
-  assert.match(await ev(fatto + '.textContent'), /Da verificare con il tutor · 45 min/);
+  assert.match(await ev(fatto + '.textContent'), /Da verificare con il tutor · 45 min · difficile/);
   await noOverflow('area dopo Fatto'); await targets('area dopo Fatto');
   // Annulla: tocchi ripetuti, la riga sparisce e il passo torna com'era (la cima mostra di nuovo quel passo); poi si rifà con 45
   const undo = fatto + '.querySelector("[data-act=annulla]")';
@@ -392,6 +402,7 @@ test('interfaccia: login, pagine, telefono, tocchi ripetuti, XSS, segnalazione',
   await ev('document.querySelector("form.done-form button[type=submit]").click()');
   await waitFor('document.querySelector("#adesso .step") && /^Passo <script>/.test(document.querySelector("#adesso .step").textContent)', 'passo rifatto');
   assert.strictEqual(fs.readFileSync(path.join(dir, 'segnalazioni.md'), 'utf8').split('\n').filter(Boolean).length, 2);
+  assert.match(fs.readFileSync(path.join(dir, 'segnalazioni.md'), 'utf8'), /Array e stringhe\] 45 min\n$/, 'senza scelta la riga resta com\'era');
 
   // Quando il file della nota c'è (arrivato da Obsidian), il pulsante la apre
   fs.mkdirSync(path.join(dir, 'Note', 'algoritmi'), { recursive: true });

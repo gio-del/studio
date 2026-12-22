@@ -342,3 +342,19 @@ test('nextSession: riposo o fatto per oggi, la prima voce nei 7 giorni dopo', ()
   assert.strictEqual(P.nextSession(null, '2026-11-09', false), null);
   assert.strictEqual(P.nextSession(cal, 'boh', false), null);
 });
+
+test('fatto: scelta facoltativa in coda alla riga, righe vecchie senza campo', () => {
+  const entry = { date: '2026-11-09 12:00', area: 'algo', type: 'fatto', text: P.fattoText(1, 2, 'Passo | strano', 45) };
+  const base = '- 2026-11-09 12:00 | algo | fatto | [passo: Parte 1, Settimana 2, Passo / strano] 45 min';
+  for (const effort of [undefined, '', 'boh', 'Facile', 'facile | x']) assert.strictEqual(P.reportLine({ ...entry, effort }), base);
+  assert.deepStrictEqual(P.parseFatto(entry.text), { part: 1, week: 2, text: 'Passo / strano', minutes: 45 });
+  const key = P.fattoKey(1, 2, 'Passo | strano');
+  for (const effort of ['facile', 'giusto', 'difficile']) {
+    assert.strictEqual(P.reportLine({ ...entry, effort }), `${base} | ${effort}`);
+    const [r] = P.parseReports(`${base} | ${effort}`);
+    assert.strictEqual(P.parseFatto(r.text).effort, effort);
+    assert.strictEqual(P.parseFatto(r.text).minutes, 45);
+    assert.ok(P.isFattoOf(r, 'algo', key));
+  }
+  assert.strictEqual(P.parseFatto(`${entry.text} | boh`), null);
+});

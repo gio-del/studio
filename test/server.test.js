@@ -932,3 +932,23 @@ test('overview: dataAge dalla data di modifica più recente, senza leggere né s
   for (const f of all) fs.rmSync(path.join(dir, f));
   assert.strictEqual(await age(), null, 'nessun file: null');
 });
+
+test('fatto con effort: riga estesa, valore non valido 400, niente doppioni, annulla', async (t) => {
+  const { call, login, dir } = await start(t);
+  const c = await login();
+  const f = path.join(dir, 'segnalazioni.md');
+  const step = { part: 1, week: 1, index: 1 };
+  const post = (effort) => call('POST', '/api/fatto', { area: 'algoritmi', step, minutes: 45, effort }, c);
+  for (const effort of ['', 'boh', 'Difficile', null, 1, ['facile'], 'facile\n- x']) assert.strictEqual((await post(effort)).status, 400, JSON.stringify(effort));
+  assert.strictEqual(fs.existsSync(f), false, 'nessuna riga');
+  assert.strictEqual((await (await post('difficile')).json()).already, false);
+  const line = '- 2026-11-09 12:05 | algoritmi | fatto | [passo: Parte 1, Settimana 1, Array e stringhe] 45 min | difficile\n';
+  assert.strictEqual(fs.readFileSync(f, 'utf8'), line);
+  for (const effort of ['difficile', 'facile', undefined]) assert.strictEqual((await (await post(effort)).json()).already, true);
+  assert.strictEqual(fs.readFileSync(f, 'utf8'), line);
+  const a = await (await call('GET', '/api/area/algoritmi', null, c)).json();
+  assert.strictEqual(a.parts[0].weeks[0].steps[1].pending, 45);
+  assert.strictEqual(a.parts[0].weeks[0].steps[1].pendingEffort, 'difficile');
+  assert.deepStrictEqual(await (await call('POST', '/api/annulla', { area: 'algoritmi', type: 'fatto', step }, c)).json(), { ok: true });
+  assert.strictEqual(fs.readFileSync(f, 'utf8').trim(), '');
+});
