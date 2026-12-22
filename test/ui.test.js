@@ -128,6 +128,28 @@ test('interfaccia: login, pagine, telefono, tocchi ripetuti, XSS, segnalazione',
   await noOverflow('ultima sessione');
   fs.writeFileSync(path.join(dir, 'progressi.md'), 'solo testo\n');
   await oggiRoute();
+  // ritmo per l'obiettivo: senza calendario contano tutti i giorni; con tutti i giorni rimasti di riposo è fuori portata
+  const paceText = 'document.querySelector(".weekline [data-week-pace]")?.textContent ?? null';
+  const calFile = path.join(dir, 'calendario.md');
+  const calBefore = fs.existsSync(calFile) ? fs.readFileSync(calFile, 'utf8') : null;
+  fs.rmSync(calFile, { force: true });
+  await oggiRoute();
+  const left = (7 - new Date().getDay()) % 7 + 1;
+  assert.match(await ev(paceText), left === 1 ? /^Per l'obiettivo: 7 h nel giorno rimasto$/ : new RegExp(`^Per l'obiettivo: .+ al giorno nei ${left} giorni rimasti$`));
+  await noOverflow('ritmo della settimana');
+  if (new Date().getDay() !== 1) { // di lunedì restano tutti i giorni: non c'è un calendario che li escluda
+    fs.writeFileSync(calFile, '- sistemi | lun | 09:00 | 30\n');
+    await oggiRoute();
+    assert.strictEqual(await ev(paceText), 'Obiettivo fuori portata questa settimana: mancano 7 h');
+    await noOverflow('obiettivo fuori portata');
+    fs.rmSync(calFile);
+  }
+  if (calBefore !== null) fs.writeFileSync(calFile, calBefore);
+  fs.writeFileSync(path.join(dir, 'progressi.md'), `- ${ymd(0)} | sistemi | x | ok | nessuna | 500 min\n`);
+  await oggiRoute();
+  assert.strictEqual(await ev(paceText), null, 'obiettivo raggiunto: niente frase');
+  fs.writeFileSync(path.join(dir, 'progressi.md'), 'solo testo\n');
+  await oggiRoute();
   assert.strictEqual(await ev('document.querySelectorAll(".weekline [data-last-session]").length'), 0, 'senza sessioni niente riga');
   // età dei file: recenti = riga informativa, da 7 giorni = avviso (ruolo alert), senza file niente riga
   const touchAll = (days) => { const s = (Date.now() - days * 86400000 - 3600000) / 1000; const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else fs.utimesSync(f, s, s); } }; walk(dir); };

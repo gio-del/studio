@@ -440,6 +440,14 @@ function streakWidget(o) {
     h('p', { class: 'small streak-msg' }, frase));
 }
 
+// Quanto serve da qui a domenica per l'obiettivo (niente a obiettivo raggiunto).
+function weekPaceLine(p) {
+  if (!p) return null;
+  return h('p', { class: 'small', 'data-week-pace': '' }, p.days
+    ? `Per l'obiettivo: ${hours(p.perDay)} ${p.days === 1 ? 'nel giorno rimasto' : `al giorno nei ${p.days} giorni rimasti`}`
+    : `Obiettivo fuori portata questa settimana: mancano ${hours(p.missing)}`);
+}
+
 // Oggi: una cosa sola. Prima le lacune da ripassare, poi il passo dell'area di oggi, sotto le altre aree.
 async function pageOggi(main) {
   const o = await api('/api/overview');
@@ -453,6 +461,7 @@ async function pageOggi(main) {
     main.append(h('div', { class: 'weekline', role: 'group', 'aria-label': 'La tua settimana' },
       h('div', { class: 'small' }, h('strong', null, 'Questa settimana: '), `${wm ? hours(wm) : '0 h'} di ${hours(o.week.goalMinutes)}`),
       bar(wm, o.week.goalMinutes),
+      weekPaceLine(o.weekPace),
       lastSessionLine(o.lastSession, o.areas), dataAgeLine(o.dataAge)));
   }
   if (!o.areas.length) { main.append(empty('programma', 'Nessun programma ancora', 'Il tutor lo crea alla prima sessione.'), tutorLine(o.session), h('a', { class: 'more-link', href: '#/come-funziona' }, 'Come funziona Studio', icon('avanti'))); return; }

@@ -66,7 +66,7 @@ test('panoramica e area: solo aree dal nome valido, link non sicuri senza url', 
   // il widget della serie: solo aggiunte, i campi esistenti restano (lun 9 nov: studio oggi, senza calendario nessun riposo)
   assert.deepStrictEqual(ov.streakWeek.days.map((d) => `${d.date}:${d.state}:${d.today}`), ['2026-11-09:studio:true', ...['10', '11', '12', '13', '14', '15'].map((n) => `2026-11-${n}:vuoto:false`)]);
   assert.strictEqual(ov.streakWeek.todayDone, true);
-  assert.deepStrictEqual(Object.keys(ov), ['date', 'todayMinutes', 'week', 'streak', 'streakWeek', 'lastSession', 'missedYesterday', 'todayPlan', 'nextSession', 'areas', 'verifyDue', 'focus', 'later', 'gapsTotal', 'firstGaps', 'schedeDaRileggere', 'dataAge', 'session'], 'campi esistenti con lo stesso nome, più dataAge');
+  assert.deepStrictEqual(Object.keys(ov), ['date', 'todayMinutes', 'week', 'weekPace', 'streak', 'streakWeek', 'lastSession', 'missedYesterday', 'todayPlan', 'nextSession', 'areas', 'verifyDue', 'focus', 'later', 'gapsTotal', 'firstGaps', 'schedeDaRileggere', 'dataAge', 'session'], 'campi esistenti con lo stesso nome, più dataAge');
   assert.deepStrictEqual(ov.lastSession, { date: '2026-11-09', area: 'sistemi', days: 0 }, 'riga più recente (a parità di data l\'ultima del file)');
   const algo = ov.areas[0];
   assert.deepStrictEqual([algo.done, algo.total, algo.week, algo.next.text], [1, 5, 1, 'Array e stringhe']);
@@ -882,6 +882,25 @@ test('GET /api/schede/<nome>: testo intero sicuro, 404 fuori da Schede/, oltre 1
   assert.deepStrictEqual(big.blocks, []);
   for (const n of ['nessuna', '..%2Fsegreto.md', '..%2Fsegreto', '%2e%2e%2fsegreto.md', '2026-11-08%20Sistemi%20-%20due.md%2F..%2F..%2Fsegreto.md', '%00', '%E0%A4%A', 'senza%20data.md']) assert.strictEqual((await get(n)).status, 404, n);
   assert.strictEqual((await call('GET', '/api/schede/x', null, null)).status, 401);
+});
+
+test('overview: weekPace, minuti al giorno fino a domenica', async (t) => {
+  const dir = makeFixture();
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const write = (f, s) => fs.writeFileSync(path.join(dir, f), s);
+  // novembre 2026: il 9 è lunedì, il 13 venerdì, il 15 domenica
+  const pace = async (day) => (await require('../lib/data').createData(dir, () => new Date(2026, 10, day, 12, 5).getTime()).overview()).weekPace;
+  fs.rmSync(path.join(dir, 'calendario.md'), { force: true });
+  write('progressi.md', '- 2026-11-09 | algoritmi | a | ok | nessuna | 270 min\n');
+  assert.deepStrictEqual(await pace(13), { missing: 150, days: 3, perDay: 50 }, 'senza calendario contano tutti i giorni');
+  assert.deepStrictEqual(await pace(9), { missing: 150, days: 7, perDay: 25 }, 'per eccesso a 5 min');
+  assert.deepStrictEqual(await pace(15), { missing: 150, days: 1, perDay: 150 });
+  write('calendario.md', '- algoritmi | ven,dom | 09:00 | 60\n- sistemi | lun | 10:00 | 30\n');
+  assert.deepStrictEqual(await pace(13), { missing: 150, days: 2, perDay: 75 }, 'sabato di riposo');
+  write('calendario.md', '- algoritmi | lun,ven | 09:00 | 60\n');
+  assert.deepStrictEqual(await pace(15), { missing: 150, days: 0, perDay: null }, 'domenica di riposo: fuori portata');
+  write('progressi.md', '- 2026-11-09 | algoritmi | a | ok | nessuna | 420 min\n');
+  assert.strictEqual(await pace(13), null, 'obiettivo raggiunto');
 });
 
 test('panoramica: il JSON di /api/overview sulla fixture non cambia', async (t) => {
