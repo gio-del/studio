@@ -124,6 +124,7 @@ label { display: block; margin: var(--s3) 0 var(--s1); font-weight: 650; font-si
 /* Avanzamento, etichette */
 .weekline { margin: 0 0 var(--s3); }
 .weekline .bar { margin: var(--s1) 0; }
+.weekline [data-week-pace] { margin: 0 0 var(--s1); }
 .weekline [data-last-session=stale] { color: var(--warn); font-weight: 600; }
 .weekline [data-data-age=stale] { color: var(--warn); font-weight: 600; }
 .bar { height: 8px; border-radius: var(--r-pill); background: var(--surface-2); overflow: hidden; margin: var(--s2) 0; }

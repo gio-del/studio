@@ -884,6 +884,25 @@ test('GET /api/schede/<nome>: testo intero sicuro, 404 fuori da Schede/, oltre 1
   assert.strictEqual((await call('GET', '/api/schede/x', null, null)).status, 401);
 });
 
+test('overview: weekPace, minuti al giorno fino a domenica', async (t) => {
+  const dir = makeFixture();
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const write = (f, s) => fs.writeFileSync(path.join(dir, f), s);
+  // novembre 2026: il 9 è lunedì, il 13 venerdì, il 15 domenica
+  const pace = async (day) => (await require('../lib/data').createData(dir, () => new Date(2026, 10, day, 12, 5).getTime()).overview()).weekPace;
+  fs.rmSync(path.join(dir, 'calendario.md'), { force: true });
+  write('progressi.md', '- 2026-11-09 | algoritmi | a | ok | nessuna | 270 min\n');
+  assert.deepStrictEqual(await pace(13), { missing: 150, days: 3, perDay: 50 }, 'senza calendario contano tutti i giorni');
+  assert.deepStrictEqual(await pace(9), { missing: 150, days: 7, perDay: 25 }, 'per eccesso a 5 min');
+  assert.deepStrictEqual(await pace(15), { missing: 150, days: 1, perDay: 150 });
+  write('calendario.md', '- algoritmi | ven,dom | 09:00 | 60\n- sistemi | lun | 10:00 | 30\n');
+  assert.deepStrictEqual(await pace(13), { missing: 150, days: 2, perDay: 75 }, 'sabato di riposo');
+  write('calendario.md', '- algoritmi | lun,ven | 09:00 | 60\n');
+  assert.deepStrictEqual(await pace(15), { missing: 150, days: 0, perDay: null }, 'domenica di riposo: fuori portata');
+  write('progressi.md', '- 2026-11-09 | algoritmi | a | ok | nessuna | 420 min\n');
+  assert.strictEqual(await pace(13), null, 'obiettivo raggiunto');
+});
+
 test('panoramica: il JSON di /api/overview sulla fixture non cambia', async (t) => {
   const { call, login, dir } = await start(t);
   const fixed = new Date(2026, 10, 7, 9, 0).getTime() / 1000; // mtime fissi: dataAge non dipende dall'orologio vero
