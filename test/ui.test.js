@@ -171,15 +171,15 @@ test('interfaccia: login, pagine, telefono, tocchi ripetuti, XSS, segnalazione',
   // «Ho solo N minuti»: il primo passo aperto che ci sta, con le azioni di stepBody; tocchi ripetuti non ne duplicano
   const tap = async (m) => { await ev(`(() => { const b = document.querySelector('.short [data-min="${m}"]'); b.click(); b.click(); return true; })()`); };
   const shortOut = () => ev('document.querySelector(".short-out").textContent');
-  await tap(15);
+  await tapEffort(15);
   assert.match(await shortOut(), /Nessun passo così corto: vai avanti con il prossimo/);
-  await tap(30);
+  await tapEffort(30);
   assert.match(await shortOut(), /Verifica grande a tempo/);
   assert.strictEqual(await ev('document.querySelectorAll(".short-out .short-step").length'), 1);
   assert.ok(await ev('document.querySelectorAll(".short-out button, .short-out a").length') >= 2, 'azioni di stepBody');
   assert.strictEqual(await ev('document.querySelectorAll(".short-out button[data-act=fatto], .short-out .done-open, .short-out button").length > 0'), true);
   await noOverflow('oggi poco tempo'); await targets('oggi poco tempo');
-  await tap(60);
+  await tapEffort(60);
   assert.match(await shortOut(), /Passo/);
   assert.doesNotMatch(await shortOut(), /Verifica grande/);
   assert.strictEqual(await ev('document.querySelectorAll(".short [aria-pressed=true]").length'), 1);
@@ -356,13 +356,13 @@ test('interfaccia: login, pagine, telefono, tocchi ripetuti, XSS, segnalazione',
   await noOverflow('modulo fatto'); await targets('modulo fatto');
   // facile/giusto/difficile: nessuna preselezionata, una sola alla volta, un secondo tocco la toglie
   const pressed = () => ev('[...document.querySelectorAll("form.done-form [data-effort][aria-pressed=true]")].map((b) => b.dataset.effort).join()');
-  const tap = (v, n = 1) => ev(`(() => { for (let i = 0; i < ${n}; i++) document.querySelector("form.done-form [data-effort=${v}]").click(); return true; })()`);
+  const tapEffort = (v, n = 1) => ev(`(() => { for (let i = 0; i < ${n}; i++) document.querySelector("form.done-form [data-effort=${v}]").click(); return true; })()`);
   assert.strictEqual(await ev('document.querySelectorAll("form.done-form [data-effort]").length'), 3);
   assert.strictEqual(await pressed(), '');
-  await tap('facile', 3); assert.strictEqual(await pressed(), 'facile');
-  await tap('giusto'); assert.strictEqual(await pressed(), 'giusto');
-  await tap('giusto'); assert.strictEqual(await pressed(), '');
-  await tap('difficile', 5); assert.strictEqual(await pressed(), 'difficile');
+  await tapEffort('facile', 3); assert.strictEqual(await pressed(), 'facile');
+  await tapEffort('giusto'); assert.strictEqual(await pressed(), 'giusto');
+  await tapEffort('giusto'); assert.strictEqual(await pressed(), '');
+  await tapEffort('difficile', 5); assert.strictEqual(await pressed(), 'difficile');
   await noOverflow('scelta fatto'); await targets('scelta fatto');
   await ev('document.querySelector("form.done-form input").value = "0"');
   await ev('document.querySelector("form.done-form button[type=submit]").click()');
