@@ -105,10 +105,11 @@ function createServer({ config, now = Date.now }) {
     return send(res, 200, { ok: true, already: line === null });
   }
 
-  // «Fatto» su un passo, con i minuti: una riga `fatto` che il tutor verifica. Una seconda richiesta uguale non scrive di nuovo.
+  // «Fatto» su un passo, con i minuti e, facoltativo, `effort` (facile, giusto, difficile): una riga `fatto` che il tutor verifica. Una seconda richiesta uguale non scrive di nuovo.
   async function fatto(req, res) {
     const b = await readJson(req);
     if (!P.validMinutes(b.minutes)) return send(res, 400, { error: `Minuti da 1 a ${P.MAX_MINUTES}` });
+    if (b.effort !== undefined && !P.validEffort(b.effort)) return send(res, 400, { error: `Scelta non valida: ${P.EFFORTS.join(', ')}` });
     const a = typeof b.area === 'string' ? await data.area(b.area) : null;
     if (!a) return send(res, 400, { error: 'Area sconosciuta' });
     const { part, week, index } = b.step && typeof b.step === 'object' ? b.step : {};
@@ -120,7 +121,7 @@ function createServer({ config, now = Date.now }) {
       const r = P.parseReports(l)[0];
       return P.isFattoOf(r, b.area, key);
     });
-    const line = await data.appendReport({ area: b.area, type: 'fatto', text: P.fattoText(part, week, found.text, b.minutes) }, same);
+    const line = await data.appendReport({ area: b.area, type: 'fatto', text: P.fattoText(part, week, found.text, b.minutes), effort: b.effort }, same);
     return send(res, 200, { ok: true, already: line === null });
   }
 

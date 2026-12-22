@@ -3,7 +3,7 @@
 Il programma di studio nel browser, pensato per il telefono, che si installa nella schermata Home come un'app (tema chiaro e scuro). Le pagine:
 
 - **Oggi**: il prossimo passo (da 15, 30 o 60 minuti), le ore della settimana contro l'obiettivo, la serie di giorni di studio, le schede da rileggere e gli avvisi (parte pronta per la verifica, file del tutor fermi).
-- **Programma per area**: parti e settimane con i passi; ogni passo ha le stesse azioni (risorsa, «Fatto» con i minuti, nota in Obsidian, domanda al tutor).
+- **Programma per area**: parti e settimane con i passi; ogni passo ha le stesse azioni (risorsa, «Fatto» con i minuti e, se vuoi, facile, giusto o difficile, nota in Obsidian, domanda al tutor).
 - **Ripasso e Schede**: le lacune da ripassare e le schede di ripasso, con «Mettiti alla prova».
 - **Andamento e Statistiche**: sessioni, verifiche, record di serie e di settimana, tempo reale contro stimato.
 - **Calendario**: la settimana, con le precedenti e la prossima.

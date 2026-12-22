@@ -311,6 +311,13 @@ details.week > summary { font-size: .9375rem; }
 .how .tutor { margin-top: 0; }
 @media (max-width: 359px) { .tabs a { font-size: .6875rem; } }
 
+/* «Fatto»: facile, giusto, difficile; la scelta si vede anche dal bordo più spesso, non solo dal colore */
+.effort { border: 0; margin: var(--s3) 0 0; padding: 0; min-width: 0; }
+.effort legend { padding: 0; margin: 0 0 var(--s1); font-weight: 650; font-size: .875rem; }
+.effort > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); }
+.effort .btn { padding: 0 var(--s1); }
+.effort .btn[aria-pressed="true"] { background: var(--primary-soft); border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+
 .short { margin: 0 0 var(--s3); }
 .short .chips { margin-top: var(--s2); }
 .short .btn[aria-pressed="true"] { background: var(--surface-2); border-color: var(--primary); }

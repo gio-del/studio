@@ -231,6 +231,20 @@ function timerBtn(key, onStop) {
   return b;
 }
 
+// Tre scelte facoltative, una alla volta, nessuna preselezionata; un secondo tocco la toglie.
+function effortPick() {
+  let value;
+  const buttons = ['facile', 'giusto', 'difficile'].map((v) => {
+    const b = h('button', { class: 'btn ghost', type: 'button', 'aria-pressed': 'false', 'data-effort': v }, v[0].toUpperCase() + v.slice(1));
+    b.addEventListener('click', () => {
+      value = value === v ? undefined : v;
+      for (const x of buttons) x.setAttribute('aria-pressed', String(x.dataset.effort === value));
+    });
+    return b;
+  });
+  return { el: h('fieldset', { class: 'effort' }, h('legend', null, 'Com’è stato? (facoltativo)'), h('div', null, buttons)), value: () => value };
+}
+
 // «Fatto» con i minuti: scrive una riga che il tutor verifica; il passo resta «da verificare». Un invio solo.
 function doneBox(area, step, time, onSent, second, onTimerStop) {
   const holder = h('div');
@@ -242,7 +256,8 @@ function doneBox(area, step, time, onSent, second, onTimerStop) {
     const min = h('input', { type: 'number', inputmode: 'numeric', min: 1, max: 999, step: 1, value: (timerGet(timerKey(area, step)) || {}).min || guessMinutes(time), 'aria-label': 'Minuti studiati' });
     const err = h('div', { class: 'error', role: 'alert' });
     const send = h('button', { class: 'btn', type: 'submit' }, 'Invia');
-    form = h('form', { class: 'report done-form', novalidate: '' }, h('label', { class: 'small muted' }, 'Minuti studiati'), min, h('p', { class: 'small muted hint' }, 'Proposti dal timer o dal tempo previsto: correggili. Il tutor verifica il passo alla prossima sessione.'), err, h('div', { class: 'row-btn' }, send));
+    const effort = effortPick();
+    form = h('form', { class: 'report done-form', novalidate: '' }, h('label', { class: 'small muted' }, 'Minuti studiati'), min, h('p', { class: 'small muted hint' }, 'Proposti dal timer o dal tempo previsto: correggili. Il tutor verifica il passo alla prossima sessione.'), effort.el, err, h('div', { class: 'row-btn' }, send));
     form.addEventListener('submit', async (ev) => {
       ev.preventDefault();
       if (send.disabled) return;
@@ -250,8 +265,9 @@ function doneBox(area, step, time, onSent, second, onTimerStop) {
       if (!Number.isInteger(n) || n < 1 || n > 999) { err.textContent = 'Scrivi i minuti, da 1 a 999'; return; }
       send.disabled = true; err.textContent = '';
       try {
-        await api('/api/fatto', { area, step, minutes: n });
-        timerSet(timerKey(area, step), null); form.remove(); form = null; onSent(n);
+        const chosen = effort.value();
+        await api('/api/fatto', { area, step, minutes: n, effort: chosen });
+        timerSet(timerKey(area, step), null); form.remove(); form = null; onSent(n, chosen);
         toast('Segnato: il tutor lo verifica alla prossima sessione');
       } catch (e) { err.textContent = e.message; send.disabled = false; }
     });
@@ -307,10 +323,10 @@ function stepBody(area, title, ref, s, session, onDone) {
   const res = s.resource;
   const main = isHttp(res && res.url);
   const pending = h('div', { class: 'chips pending' });
-  const showPending = (min, age) => { pending.replaceChildren(chip(`Da verificare con il tutor · ${min} min${ageSuffix(age)}`, 'pri')); };
-  const fb = s.done || s.pending ? null : doneBox(area, ref, s.time, (min) => { showPending(min); fb.open.remove(); if (onDone) onDone(min); }, main);
+  const showPending = (min, effort, age) => { pending.replaceChildren(chip(pendingText(min, effort, age), 'pri')); };
+  const fb = s.done || s.pending ? null : doneBox(area, ref, s.time, (min, effort) => { showPending(min, effort); fb.open.remove(); if (onDone) onDone(min); }, main);
   if (s.pending) {
-    showPending(s.pending, s.pendingAge);
+    showPending(s.pending, s.pendingEffort, s.pendingAge);
     const undo = h('button', { class: 'btn ghost', type: 'button', 'data-act': 'annulla' }, 'Annulla');
     undo.addEventListener('click', async () => {
       if (undo.disabled) return;
@@ -517,7 +533,7 @@ function docsBlock(docs) {
 function stepItem(a, p, w, s, i, isNext) {
   const state = icon(s.done ? 'fatto' : isNext ? 'prossimo' : 'dafare', 'state');
   const label = h('span', { class: 'grow' }, h('span', { class: 'sr' }, s.done ? 'Fatto: ' : isNext ? 'Adesso: ' : s.pending ? 'Da verificare: ' : 'Da fare: '), h('span', { class: 'step-text' }, s.text),
-    isNext ? h('span', { class: 'small tag' }, 'Adesso, in cima alla pagina') : s.pending && !s.done ? h('span', { class: 'small tag' }, `Da verificare con il tutor · ${s.pending} min${ageSuffix(s.pendingAge)}`) : null);
+    isNext ? h('span', { class: 'small tag' }, 'Adesso, in cima alla pagina') : s.pending && !s.done ? h('span', { class: 'small tag' }, pendingText(s.pending, s.pendingEffort, s.pendingAge)) : null);
   if (isNext) {
     const up = h('button', { class: 'step', type: 'button', 'data-act': 'adesso' }, state, label, icon('su', 'chev'));
     up.addEventListener('click', () => { const top = document.getElementById('adesso'); if (top) { top.scrollIntoView({ block: 'start' }); top.focus({ preventScroll: true }); } });
@@ -616,7 +632,7 @@ async function pageComeFunziona(main) {
   const t = tutorLine(session);
   main.append(h('a', { class: 'back', href: '#/altro' }, icon('indietro'), 'Altro'), h('h1', null, 'Come funziona'),
     h('p', { class: 'lead' }, 'Studio ti dice cosa fare adesso. Il tutor scrive il programma, l’app lo mostra, i tuoi appunti stanno in Obsidian.'),
-    sec('oggi', 'Ogni giorno', '«Oggi» sceglie un’area (quella in calendario, altrimenti quella ferma da più tempo) e ne mostra il prossimo passo. Apri la risorsa, studia, poi tocca «Fatto» e conferma i minuti.', go('#/oggi', 'Apri Oggi')),
+    sec('oggi', 'Ogni giorno', '«Oggi» sceglie un’area (quella in calendario, altrimenti quella ferma da più tempo) e ne mostra il prossimo passo. Apri la risorsa, studia, poi tocca «Fatto», conferma i minuti e, se vuoi, di’ com’è stato.', go('#/oggi', 'Apri Oggi')),
     sec('fatto', 'Dopo «Fatto»', 'Il passo resta «da verificare»: alla sessione successiva il tutor ti fa qualche domanda e lo chiude. Intanto l’app ti propone il passo dopo.'),
     sec('tutor', 'Il tutor', 'È l’assistente che scrive e corregge il programma, in una sessione a parte. «Chiedi al tutor» copia il passo e apre la sessione: incolla e scrivi la domanda.', t),
     sec('nota', 'Le note', '«Nuova nota», dentro un passo, apre Obsidian con la nota già pronta: una per passo, nella cartella Studio/Note. Il tutor le legge ma non le cambia.'),
@@ -978,6 +994,7 @@ async function pageRisorse(main) {
 // «da N giorni» per l'attesa del tutor; con età nulla (data non valida) niente.
 const ageText = (n) => (Number.isInteger(n) ? (n === 0 ? 'da oggi' : n === 1 ? 'da ieri' : `da ${n} giorni`) : '');
 const ageSuffix = (n) => (Number.isInteger(n) ? ` · ${ageText(n)}` : '');
+const pendingText = (min, effort, age) => `Da verificare con il tutor · ${min} min${effort ? ` · ${effort}` : ''}${ageSuffix(age)}`;
 const STALE_DAYS = 7;
 
 const TOGLIBILI = ['manca', 'rifare', 'risorsa', 'altro'];
