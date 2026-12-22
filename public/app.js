@@ -2,7 +2,7 @@
 // Tutto il testo dei file di studio entra nella pagina solo con textContent (sono dati non fidati).
 const $ = (s) => document.querySelector(s);
 const TIPI = [['manca', 'Manca qualcosa'], ['rifare', 'Spiegazione da rifare'], ['risorsa', 'Risorsa sbagliata'], ['altro', 'Altro']];
-const TIPI_VISTA = [...TIPI, ['fatto', 'Fatto, da verificare']];
+const TIPI_VISTA = [...TIPI, ['fatto', 'Fatto, da verificare'], ['verifica', 'Verifica nell’app']];
 const SVG = 'http://www.w3.org/2000/svg';
 const MESI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
 
@@ -373,9 +373,13 @@ function stepBody(area, title, ref, s, session, onDone) {
   const res = s.resource;
   const main = isHttp(res && res.url);
   const pending = h('div', { class: 'chips pending' });
-  const showPending = (min, effort, age) => { pending.replaceChildren(chip(pendingText(min, effort, age), 'pri')); };
-  const fb = s.done || s.pending ? null : doneBox(area, ref, s.time, (min, effort) => { showPending(min, effort); fb.open.remove(); if (onDone) onDone(min); }, main);
-  if (s.pending) {
+  const passed = s.checked ? chip(checkedText(s.checked), 'ok') : null;
+  const showPending = (min, effort, age) => { pending.replaceChildren(...[passed, chip(pendingText(min, effort, age), 'pri')].filter(Boolean)); };
+  // dopo la verifica superata «Fatto» resta, per registrare i minuti
+  const logged = typeof s.pending === 'number';
+  const fb = s.done || logged ? null : doneBox(area, ref, s.time, (min, effort) => { showPending(min, effort); fb.open.remove(); if (onDone) onDone(min); }, main || !!s.check);
+  if (!logged && passed) pending.append(passed);
+  if (logged) {
     showPending(s.pending, s.pendingEffort, s.pendingAge);
     const undo = h('button', { class: 'btn ghost', type: 'button', 'data-act': 'annulla' }, 'Annulla');
     undo.addEventListener('click', async () => {
@@ -388,11 +392,15 @@ function stepBody(area, title, ref, s, session, onDone) {
   const tm = fb ? timerBtn(timerKey(area, ref), (m) => { const i = fb.holder.querySelector('input[type=number]'); if (i) i.value = m; }) : null;
   const nb = noteBtn(s.note);
   const tb = tutorBtn(session, `Studio, ${title}, parte ${ref.part}, settimana ${ref.week}. Passo: ${s.text}\nDomanda: `);
+  // Domande del tutor (solo passi «Dal telefono»): l'ingresso prima della risorsa, la verifica dopo
+  const ask = (section, label, ic) => (s.check && s.check[section] && !s.done && !s.checked
+    ? h('a', { class: 'btn ghost', href: checkHref(area, ref, section), 'data-act': section }, icon(ic), label, icon('avanti')) : null);
   return h('div', { class: 'step-body' },
     res && (res.title || res.url) ? h('div', { class: 'res' }, icon('libro'), h('span', null, res.title || 'Risorsa', main ? null : h('span', { class: 'muted' }, ' (senza link)'))) : null,
     docsBlock(s.docs), pending,
-    h('div', { class: 'main-actions' }, main ? extBtn('Apri la risorsa', res.url) : null,
-      (s.links || []).map((l) => extBtn(l.title ? `Apri: ${l.title}` : 'Apri un’altra risorsa', l.url, 'ghost')), fb ? fb.open : null),
+    h('div', { class: 'main-actions' }, ask('ingresso', 'Ingresso: lo sai già?', 'aiuto'), main ? extBtn('Apri la risorsa', res.url) : null,
+      (s.links || []).map((l) => extBtn(l.title ? `Apri: ${l.title}` : 'Apri un’altra risorsa', l.url, 'ghost')),
+      ask('verifica', s.check ? `Verifica: ${plural(s.check.verifica, 'domanda', 'domande')}` : '', 'lacuna'), fb ? fb.open : null),
     tm ? h('div', { class: 'side-actions' }, tm) : null,
     fb ? fb.holder : null,
     nb.btn || tb.btn ? h('div', { class: 'side-actions' }, nb.btn, tb.btn) : null, nb.hint, tb.holder,
@@ -624,7 +632,7 @@ function docsBlock(docs) {
 function stepItem(a, p, w, s, i, isNext) {
   const state = icon(s.done ? 'fatto' : isNext ? 'prossimo' : 'dafare', 'state');
   const label = h('span', { class: 'grow' }, h('span', { class: 'sr' }, s.done ? 'Fatto: ' : isNext ? 'Adesso: ' : s.pending ? 'Da verificare: ' : 'Da fare: '), h('span', { class: 'step-text' }, s.text), placeLine(s),
-    isNext ? h('span', { class: 'small tag' }, 'Adesso, in cima alla pagina') : s.pending && !s.done ? h('span', { class: 'small tag' }, pendingText(s.pending, s.pendingEffort, s.pendingAge)) : null);
+    isNext ? h('span', { class: 'small tag' }, 'Adesso, in cima alla pagina') : s.pending && !s.done ? h('span', { class: 'small tag' }, [s.checked ? checkedText(s.checked) : null, typeof s.pending === 'number' ? pendingText(s.pending, s.pendingEffort, s.pendingAge) : null].filter(Boolean).join(' · ')) : null);
   if (isNext) {
     const up = h('button', { class: 'step', type: 'button', 'data-act': 'adesso' }, state, label, icon('su', 'chev'));
     up.addEventListener('click', () => { const top = document.getElementById('adesso'); if (top) { top.scrollIntoView({ block: 'start' }); top.focus({ preventScroll: true }); } });
@@ -725,6 +733,7 @@ async function pageComeFunziona(main) {
   main.append(h('a', { class: 'back', href: '#/altro' }, icon('indietro'), 'Altro'), h('h1', null, 'Come funziona'),
     h('p', { class: 'lead' }, 'Studio ti dice cosa fare adesso. Il tutor scrive il programma, l’app lo mostra, i tuoi appunti stanno in Obsidian.'),
     sec('oggi', 'Ogni giorno', '«Oggi» sceglie un’area (in calendario, o la più ferma) e mostra il prossimo passo; al telefono, prima uno «Dal telefono». Apri la risorsa, studia, tocca «Fatto», conferma i minuti e, se vuoi, di’ com’è stato.', go('#/oggi', 'Apri Oggi')),
+    sec('lacuna', 'Domande nel passo', 'Alcuni passi «Dal telefono» hanno domande: con l’80% giuste nella verifica il passo è fatto, da confermare. Le sbagliate tornano nel «Ripasso» dopo 1, 3, 7 e 21 giorni, in questo browser.'),
     sec('fatto', 'Dopo «Fatto»', 'Il passo resta «da verificare»: alla sessione successiva il tutor ti fa qualche domanda e lo chiude. Intanto l’app ti propone il passo dopo.'),
     sec('tutor', 'Il tutor', 'È l’assistente che scrive e corregge il programma, in una sessione a parte. «Chiedi al tutor» copia il passo e apre la sessione: incolla e scrivi la domanda.', t),
     sec('nota', 'Le note', '«Nuova nota», dentro un passo, apre Obsidian con la nota già pronta: una per passo, nella cartella Studio/Note. Il tutor le legge ma non le cambia.'),
@@ -745,6 +754,131 @@ function listOf(bl) {
     if (e.tagName === 'LI') { if (!ul) { ul = h('ul'); out.push(ul); } ul.append(e); } else { ul = null; out.push(e); }
   }
   return out;
+}
+
+// Verifiche nell'app: l'ingresso prima di studiare, la verifica dopo. Le soluzioni arrivano solo con la correzione.
+const checkHref = (area, ref, section) => `#/verifica/${encodeURIComponent(area)}/${ref.part}/${ref.week}/${ref.index}/${section}`;
+const checkedText = (c) => `Verifica superata ${c.score}/${c.total} · da confermare`;
+
+// Domande sbagliate, ricordate solo nel browser: tornano nel ripasso dopo 1, 3, 7 e 21 giorni.
+const REVIEW_DAYS = [1, 3, 7, 21];
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+function wrongGet() {
+  try { const v = JSON.parse(localStorage.getItem('sbagliate') || '[]'); return Array.isArray(v) ? v.filter((x) => x && typeof x.id === 'string' && Array.isArray(x.seen)) : []; } catch { return []; }
+}
+const wrongSet = (v) => { try { localStorage.setItem('sbagliate', JSON.stringify(v.slice(-100))); } catch { /* senza memoria non tornano */ } };
+// Una sbagliata riparte da oggi; una giusta nel ripasso chiude il traguardo raggiunto, e dopo l'ultimo esce.
+function wrongSave(area, result, review) {
+  let list = wrongGet();
+  const old = list.find((x) => x.area === area && x.id === result.id);
+  list = list.filter((x) => x !== old);
+  if (!result.correct) list.push({ area, id: result.id, date: today(), seen: [] });
+  else if (old && review) {
+    const reached = REVIEW_DAYS.filter((d) => d <= dayDiff(old.date));
+    if (!reached.includes(REVIEW_DAYS[REVIEW_DAYS.length - 1])) list.push({ ...old, seen: reached });
+  } else if (old) list.push(old);
+  wrongSet(list);
+}
+const wrongDue = (x) => { const step = REVIEW_DAYS.filter((d) => d <= dayDiff(x.date)).pop(); return !!step && !x.seen.includes(step); };
+
+// Una domanda: opzioni (in ordine casuale, così la posizione non suggerisce niente) o risposta breve.
+function questionBox(q, label) {
+  let value;
+  let input = null;
+  const verdict = h('div', { class: 'q-verdict', role: 'status' });
+  let choices = [];
+  if (q.options) {
+    const order = q.options.map((text, i) => ({ text, i, k: Math.random() })).sort((a, b) => a.k - b.k);
+    choices = order.map((o) => {
+      const b = h('button', { class: 'btn ghost choice', type: 'button', 'aria-pressed': 'false' }, o.text);
+      b.addEventListener('click', () => { value = o.i; for (const x of choices) x.setAttribute('aria-pressed', String(x === b)); });
+      return b;
+    });
+  } else input = h('input', { type: 'text', maxlength: 100, autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', 'aria-label': `Risposta: ${q.q}`, placeholder: 'La tua risposta' });
+  const el = h('fieldset', { class: 'card question' }, h('legend', { class: 'sr' }, label ? `${label}: ${q.q}` : q.q),
+    label ? h('p', { class: 'small muted' }, label) : null, h('p', { class: 'q-text', 'aria-hidden': 'true' }, q.q),
+    input || h('div', { class: 'choices' }, choices), verdict);
+  return {
+    el,
+    id: q.id,
+    value: () => (input ? input.value.trim() || undefined : value),
+    show(r) {
+      for (const x of choices) x.disabled = true;
+      if (input) input.disabled = true;
+      verdict.replaceChildren(...[chip(r.correct ? 'Giusta' : 'Sbagliata', r.correct ? 'ok' : 'ko'),
+        r.correct ? null : h('p', null, h('strong', null, 'Soluzione: '), r.solution),
+        r.explain ? h('p', { class: 'muted' }, r.explain) : null].filter(Boolean));
+    },
+  };
+}
+
+async function pageVerifica(main, [area = '', part, week, index, section]) {
+  const name = decodeURIComponent(area);
+  const ref = { part: Number(part), week: Number(week), index: Number(index) };
+  const d = await api(`/api/verifica?area=${encodeURIComponent(name)}&part=${ref.part}&week=${ref.week}&index=${ref.index}`);
+  const entry = section === 'ingresso' && d.ingresso.length;
+  const list = entry ? d.ingresso : d.verifica;
+  main.append(h('a', { class: 'back', href: areaHref(name) }, icon('indietro'), d.title), h('h1', null, entry ? 'Ingresso' : 'Verifica'), h('p', { class: 'muted' }, d.text));
+  if (d.done || (d.passed && !entry)) {
+    main.append(h('section', { class: 'card check-end ok' }, h('p', { class: 'quiz-end' }, d.done ? 'Passo già fatto' : checkedText(d.passed)),
+      h('div', { class: 'actions' }, h('a', { class: 'btn', href: '#/oggi' }, 'Torna a Oggi'))));
+    return;
+  }
+  const need = entry ? list.length : Math.ceil((list.length * 4) / 5);
+  main.append(h('p', { class: 'small' }, entry ? 'Prima di studiare: se le sai tutte, passi subito alla verifica.' : `Rispondi senza rileggere. Superata con ${need} giuste su ${list.length}.`));
+  const boxes = list.map((q, i) => questionBox(q, `Domanda ${i + 1} di ${list.length}`));
+  const summary = h('div');
+  const err = h('div', { class: 'error', role: 'alert' });
+  const send = h('button', { class: 'btn', type: 'submit' }, 'Controlla');
+  const form = h('form', { class: 'check', novalidate: '' }, boxes.map((b) => b.el), err, h('div', { class: 'main-actions' }, send));
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    if (send.disabled) return;
+    const missing = boxes.filter((b) => b.value() === undefined).length;
+    if (missing) { err.textContent = `Rispondi a tutte le domande (ne ${missing === 1 ? 'manca 1' : `mancano ${missing}`})`; return; }
+    send.disabled = true; err.textContent = '';
+    let r;
+    try { r = await api('/api/verifica', { area: name, step: ref, section: entry ? 'ingresso' : 'verifica', answers: boxes.map((b) => ({ id: b.id, a: b.value() })) }); } catch (e) { err.textContent = e.message; send.disabled = false; return; }
+    r.results.forEach((x, i) => { boxes[i].show(x); if (!entry) wrongSave(name, x); });
+    send.parentElement.remove();
+    const toCheck = h('a', { class: 'btn', href: checkHref(name, ref, 'verifica'), 'data-act': 'alla-verifica' }, 'Passa alla verifica', icon('avanti'));
+    const back = h('a', { class: 'btn', href: areaHref(name) }, 'Torna al passo');
+    const [title, note, action] = entry
+      ? r.passed ? ['Le sai tutte', 'Puoi passare subito alla verifica.', toCheck] : [`${r.score} su ${r.total} giuste`, 'Studia il passo, poi fai la verifica.', back]
+      : r.passed ? [`Superata: ${r.score} su ${r.total}`, 'Il passo è fatto, da confermare con il tutor.', h('a', { class: 'btn', href: '#/oggi' }, 'Torna a Oggi')]
+        : [`Non superata: ${r.score} su ${r.total}`, `Ne servono ${need}. Le sbagliate tornano nel ripasso da domani.`, h('button', { class: 'btn', type: 'button', 'data-act': 'riprova', onclick: () => route() }, 'Riprova')];
+    const card = h('section', { class: `card check-end ${r.passed ? 'ok' : 'ko'}`, tabindex: '-1', role: 'status' }, h('p', { class: 'quiz-end' }, title), h('p', null, note),
+      h('div', { class: 'actions' }, action, !entry && !r.passed ? back : null));
+    if (!entry && !r.passed) back.classList.add('ghost');
+    summary.append(card);
+    card.focus({ preventScroll: true }); card.scrollIntoView({ block: 'start' });
+  });
+  main.append(summary, form);
+}
+
+// Nel ripasso: le domande sbagliate arrivate a un traguardo, una scheda ciascuna.
+async function wrongSection(onlyArea) {
+  const due = wrongGet().filter((x) => wrongDue(x) && (!onlyArea || x.area === onlyArea));
+  if (!due.length) return null;
+  const { questions, titles } = await api('/api/domande');
+  const items = due.map((x) => questions.find((q) => q.area === x.area && q.id === x.id)).filter(Boolean);
+  if (!items.length) return null;
+  return h('section', { class: 'wrong', 'aria-label': 'Domande da rifare' }, h('h2', null, 'Domande da rifare'), items.map((q) => {
+    const box = questionBox(q, areaName(q.area, titles));
+    const err = h('div', { class: 'error', role: 'alert' });
+    const send = h('button', { class: 'btn', type: 'button', 'data-act': 'controlla' }, 'Controlla');
+    send.addEventListener('click', async () => {
+      if (send.disabled) return;
+      if (box.value() === undefined) { err.textContent = 'Scegli o scrivi una risposta'; return; }
+      send.disabled = true; err.textContent = '';
+      try {
+        const [r] = (await api('/api/verifica', { area: q.area, section: 'ripasso', answers: [{ id: q.id, a: box.value() }] })).results;
+        box.show(r); wrongSave(q.area, r, true); send.parentElement.remove();
+      } catch (e) { err.textContent = e.message; send.disabled = false; }
+    });
+    box.el.append(err, h('div', { class: 'actions' }, send));
+    return box.el;
+  }));
 }
 
 // «Ripassata»: scrive una riga che il tutor gestisce; la lacuna passa subito «in attesa del tutor». Un invio solo.
@@ -805,7 +939,9 @@ async function pageRipasso(main, onlyArea = '') {
   main.append(h('h1', null, onlyArea ? `Da ripassare: ${areaName(onlyArea, titles)}` : 'Da ripassare'));
   if (onlyArea) main.append(h('a', { class: 'btn ghost', 'data-act': 'tutte', href: '#/ripasso' }, 'Tutte le aree'));
   else { const ws = weakSection(data.weak || [], titles); if (ws) main.append(ws); }
-  if (!openL.length && !waitL.length) { main.append(empty('fatto', 'Nessuna lacuna aperta', 'Quando una verifica lascia qualcosa da rivedere, lo trovi qui.')); return; }
+  const wrong = await wrongSection(onlyArea);
+  if (wrong) main.append(wrong);
+  if (!openL.length && !waitL.length) { if (!wrong) main.append(empty('fatto', 'Nessuna lacuna aperta', 'Quando una verifica lascia qualcosa da rivedere, lo trovi qui.')); return; }
   main.append(h('p', { class: 'muted' }, 'Cose da rivedere emerse nelle verifiche, dalla più vecchia. Ripassata una, tocca «Ripassata».'));
   // Filtro per area: solo se le lacune aperte stanno in almeno 2 aree; vale per la pagina, non scrive nulla.
   const areas = onlyArea ? [] : [...new Set(data.gaps.map((g) => g.area))];
@@ -1316,7 +1452,7 @@ function showLogin() {
 
 // Menu: al massimo cinque voci, icona più etichetta. Le pagine secondarie stanno sotto «Altro».
 const TABS = [['oggi', 'Oggi'], ['programma', 'Programma'], ['ripasso', 'Ripasso'], ['andamento', 'Andamento'], ['altro', 'Altro']];
-const TAB_OF = { oggi: 'oggi', programma: 'programma', area: 'programma', ripasso: 'ripasso', andamento: 'andamento', altro: 'altro', risorse: 'altro', leetcode: 'altro', calendario: 'altro', schede: 'altro', obiettivi: 'altro', feedback: 'altro', cerca: 'altro', 'come-funziona': 'altro' };
+const TAB_OF = { oggi: 'oggi', programma: 'programma', area: 'programma', verifica: 'programma', ripasso: 'ripasso', andamento: 'andamento', altro: 'altro', risorse: 'altro', leetcode: 'altro', calendario: 'altro', schede: 'altro', obiettivi: 'altro', feedback: 'altro', cerca: 'altro', 'come-funziona': 'altro' };
 const ALIAS = { progressi: 'andamento/sessioni', verifiche: 'andamento/verifiche' };
 let badge = null;
 function buildNav() {
@@ -1351,6 +1487,7 @@ async function route() {
   try {
     if (known === 'area') await pageArea(main, decodeURIComponent(arg || ''));
     else if (known === 'programma') await pageProgramma(main);
+    else if (known === 'verifica') await pageVerifica(main, pathPart.split('/').slice(1));
     else if (known === 'ripasso') await pageRipasso(main, new URLSearchParams(query).get('area') || '');
     else if (known === 'andamento') await pageAndamento(main, arg);
     else if (known === 'cerca') await pageCerca(main, new URLSearchParams(query).get('q') || '');

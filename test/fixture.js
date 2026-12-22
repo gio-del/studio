@@ -61,3 +61,31 @@ Lacune:
 Esito: ok
 testo libero strano
 `;
+
+// Un'area con un passo «Dal telefono» con domande, uno senza blocco e uno «PC» con blocco (che non conta).
+const CHECKS = `## Parte 1, Settimana 1, Passo al telefono
+### Ingresso
+Domanda: Lo sai?
+Risposte: si
+### Verifica
+Domanda: Quale <b>x</b>?
+- [x] giusta
+- [ ] <script>
+- [ ] altra
+Domanda: Numero?
+Risposte: term; mandato
+Spiegazione: perché sì
+
+## Parte 1, Settimana 1, Passo al PC
+### Verifica
+Domanda: no?
+Risposte: no
+`;
+module.exports.makeChecks = () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-check-'));
+  fs.mkdirSync(path.join(dir, 'programma'));
+  fs.mkdirSync(path.join(dir, 'verifiche-app'));
+  fs.writeFileSync(path.join(dir, 'programma', 'telefono.md'), '# Telefono\n## Parte 1: Uno\n### Settimana 1\n- [ ] Passo al telefono (risorsa: [Guida](https://example.com/g), 20 min, telefono)\n- [ ] Passo senza domande (risorsa: Appunti, 20 min, telefono)\n- [ ] Passo al PC (risorsa: Appunti, 20 min, PC)\n');
+  fs.writeFileSync(path.join(dir, 'verifiche-app', 'telefono.md'), CHECKS);
+  return dir;
+};

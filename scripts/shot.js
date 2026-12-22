@@ -49,6 +49,28 @@ Verifica finale: progettare un ordine con pagamento e magazzino
 - [ ] Trovare dove si blocca il commit a due fasi (risorsa: Appunti, 30 min)
 `;
 
+const VERIFICA = `## Parte 2, Settimana 2, Simulare tre guasti sul sito di visualizzazione di Raft
+### Ingresso
+Domanda: Quanti nodi fanno la maggioranza in un gruppo di cinque?
+- [ ] Due nodi
+- [x] Tre nodi
+- [ ] Uno solo
+### Verifica
+Domanda: Cosa fa un follower se non riceve più messaggi dal leader?
+- [x] Avvia una nuova elezione
+- [ ] Si spegne e aspetta
+- [ ] Diventa subito leader
+Spiegazione: allo scadere del timeout si candida e chiede i voti.
+Domanda: Come si chiama il numero che cresce a ogni elezione?
+Risposte: term; mandato
+Spiegazione: ogni elezione apre un term nuovo.
+Domanda: Quanti voti servono per vincere in un gruppo di cinque?
+- [x] Almeno tre
+- [ ] Almeno due
+- [ ] Tutti e cinque
+Spiegazione: serve la maggioranza.
+`;
+
 function demoDir() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-demo-'));
   const d = new Date();
@@ -56,6 +78,8 @@ function demoDir() {
   fs.mkdirSync(path.join(dir, 'programma'));
   fs.mkdirSync(path.join(dir, 'Note', 'sistemi-distribuiti'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'programma', 'sistemi-distribuiti.md'), PROGRAMMA);
+  fs.mkdirSync(path.join(dir, 'verifiche-app'));
+  fs.writeFileSync(path.join(dir, 'verifiche-app', 'sistemi-distribuiti.md'), VERIFICA);
   fs.writeFileSync(path.join(dir, 'programma', 'sql.md'), '# SQL\nScrivere query con join e finestre.\n## Parte 1: Join\n### Settimana 1\n- [x] Join interni (risorsa: [Guida](https://example.com/sql), 30 min)\n- [ ] Join esterni (risorsa: [Guida](https://example.com/sql2), 30 min)\n');
   fs.writeFileSync(path.join(dir, 'programma', 'settimana.md'), '# Settimana tipo\nRegole del tutor: non è un\'area.\n');
   fs.writeFileSync(path.join(dir, 'progressi.md'), `- ${iso(0)} | sistemi-distribuiti | Lezione sulle elezioni | 8/10 | nessuna | 50 min\n- ${iso(1)} | sql | Join interni | ok | nessuna | 35 min\n- ${iso(2)} | sistemi-distribuiti | Orologi logici | 7/10 | nessuna | 60 min\n`);
