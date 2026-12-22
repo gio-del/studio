@@ -938,11 +938,20 @@ test('overview: dataAge dalla data di modifica più recente, senza leggere né s
   const now = new Date(2026, 10, 9, 12, 5).getTime();
   const set = (rel, days) => { const s = (now - days * 86400000 - 3600000) / 1000; fs.utimesSync(path.join(dir, rel), s, s); };
   const age = async () => (await (await call('GET', '/api/overview', null, c)).json()).dataAge;
-  const all = ['progressi.md', 'verifiche.md', 'segnalazioni.md'].filter((f) => fs.existsSync(path.join(dir, f)));
+  const all = ['progressi.md', 'verifiche.md', 'feedback.md'].filter((f) => fs.existsSync(path.join(dir, f)));
   for (const f of all) set(f, 10);
   for (const f of fs.readdirSync(path.join(dir, 'programma'))) set(`programma/${f}`, 10);
-  const before = fs.readdirSync(dir).sort().join();
   assert.deepStrictEqual(await age(), { days: 10, file: (await age()).file });
+  // «Fatto» a file del tutor fermi: segnalazioni.md è scritto dall'app e non conta
+  const step = { part: 1, week: 1, index: 1 };
+  assert.strictEqual((await call('POST', '/api/fatto', { area: 'algoritmi', step, minutes: 45 }, c)).status, 200);
+  set('segnalazioni.md', 0);
+  assert.strictEqual((await age()).days, 10);
+  fs.writeFileSync(path.join(dir, 'feedback.md'), '# Note\n');
+  set('feedback.md', 1);
+  assert.deepStrictEqual(await age(), { days: 1, file: 'feedback.md' });
+  set('feedback.md', 10);
+  const before = fs.readdirSync(dir).sort().join();
   const prog = `programma/${fs.readdirSync(path.join(dir, 'programma'))[0]}`;
   set(prog, 2);
   assert.deepStrictEqual(await age(), { days: 2, file: prog });
@@ -950,8 +959,8 @@ test('overview: dataAge dalla data di modifica più recente, senza leggere né s
   assert.strictEqual((await age()).days, 0);
   assert.strictEqual(fs.readdirSync(dir).sort().join(), before, 'niente scritto in STUDIO_DIR');
   fs.rmSync(path.join(dir, 'programma'), { recursive: true });
-  for (const f of all) fs.rmSync(path.join(dir, f));
-  assert.strictEqual(await age(), null, 'nessun file: null');
+  for (const f of ['progressi.md', 'verifiche.md', 'feedback.md']) fs.rmSync(path.join(dir, f), { force: true });
+  assert.strictEqual(await age(), null, 'nessun file del tutor: null, anche con segnalazioni.md');
 });
 
 test('fatto con effort: riga estesa, valore non valido 400, niente doppioni, annulla', async (t) => {
