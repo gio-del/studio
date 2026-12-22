@@ -331,12 +331,12 @@ test('interfaccia: login, pagine, telefono, tocchi ripetuti, XSS, segnalazione',
 
   // Chiedi al tutor: con gli appunti che funzionano copia e segue il link; se rifiutano, avviso con il testo e la sessione non si apre
   const ask = '#adesso [data-act=tutor]';
-  const tap = () => ev(`(() => { const a = document.querySelector('${ask}'); a.click(); a.click(); return true; })()`);
+  const askTwice = () => ev(`(() => { const a = document.querySelector('${ask}'); a.click(); a.click(); return true; })()`);
   await ev(`(() => { window.copied = []; window.opened = 0;
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (s) => { window.copied.push(s); } } });
     window.stopTutor = (e) => { if (e.target.closest('${ask}') && !e.defaultPrevented) { window.opened++; e.preventDefault(); } };
     window.addEventListener('click', window.stopTutor); return true; })()`);
-  await tap();
+  await askTwice();
   await waitFor('window.opened === 1', 'la sessione si apre dopo la copia');
   assert.strictEqual(await ev('window.copied.length'), 1, 'tocco doppio: una sola copia');
   assert.match(await ev('window.copied[0]'), /^Studio, .+ Passo: /);
@@ -344,7 +344,7 @@ test('interfaccia: login, pagine, telefono, tocchi ripetuti, XSS, segnalazione',
   for (const broken of ['{ writeText: () => Promise.reject(new Error("no")) }', 'undefined']) {
     await ev(`(() => { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: ${broken} }); return true; })()`);
     await c.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 740, deviceScaleFactor: 1, mobile: true });
-    await tap();
+    await askTwice();
     await waitFor('!!document.querySelector("#adesso .copy-failed")', 'avviso di copia fallita');
     assert.strictEqual(await ev('document.querySelectorAll(".copy-failed").length'), 1);
     assert.strictEqual(await ev('document.querySelector(".copy-failed [role=alert]").textContent'), 'Non sono riuscito a copiare il passo');
