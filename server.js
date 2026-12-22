@@ -6,6 +6,7 @@ const { createAuth } = require('./lib/auth');
 const { createData } = require('./lib/data');
 const P = require('./lib/parser');
 const { createNotices } = require('./lib/notices');
+const { createRiletta, readKey } = require('./lib/riletta');
 
 const MAX_BODY = 4096;
 const MAX_URL = 2048;
@@ -63,6 +64,7 @@ function createServer({ config, now = Date.now }) {
   const data = createData(config.studioDir, now, { obsidianVault: config.obsidianVault, goalMinutes: config.goalMinutes });
   const auth = createAuth({ user: config.user, password: config.password, now, stateDir: config.stateDir });
   const notices = createNotices(config.noticesFile, now);
+  const riletta = createRiletta(config.stateDir);
   const publicDir = path.join(__dirname, 'public');
 
   function send(res, status, body, extra = {}) {
@@ -221,6 +223,16 @@ function createServer({ config, now = Date.now }) {
     return send(res, 200, { ...out, passed: P.checkPassed(score, list.length) });
   }
 
+  // «Riletta» di una scheda, uguale su tutti i dispositivi. Solo con STATE_DIR; mai in STUDIO_DIR.
+  async function rilettaLetta(req, res) {
+    const b = await readJson(req);
+    if (!riletta) return send(res, 404, { error: 'Non trovato' });
+    const key = readKey(b.name, b.milestone);
+    if (!key) return send(res, 400, { error: 'Scheda o traguardo non validi' });
+    riletta.add(key);
+    return send(res, 200, { ok: true });
+  }
+
   async function api(req, res, p) {
     if (req.method === 'POST' && p === '/api/login') {
       const b = await readJson(req);
@@ -238,6 +250,7 @@ function createServer({ config, now = Date.now }) {
     if (req.method === 'POST' && p === '/api/fatto') return fatto(req, res);
     if (req.method === 'POST' && p === '/api/annulla') return annulla(req, res);
     if (req.method === 'POST' && p === '/api/verifica') return verifica(req, res);
+    if (req.method === 'POST' && p === '/api/ripasso-letto') return rilettaLetta(req, res);
     if (req.method !== 'GET') return send(res, 405, { error: 'Metodo non permesso' });
     const session = { url: fileSessionUrl(config.sessionUrlFile) || config.sessionUrl || null, name: config.sessionName || null };
     if (p === '/api/overview') return send(res, 200, { ...(await data.overview()), session, notices: notices() });
@@ -250,6 +263,7 @@ function createServer({ config, now = Date.now }) {
     }
     if (p === '/api/domande') return send(res, 200, { questions: await data.questions(), titles: await data.titles() });
     if (p === '/api/verifica') return domande(req, res);
+    if (p === '/api/ripasso-letto') return send(res, 200, { server: !!riletta, keys: riletta ? riletta.list() : [] });
     if (p === '/api/obiettivi') return send(res, 200, await data.goals());
     if (p === '/api/schede') return send(res, 200, { schede: await data.schede() });
     if (p.startsWith('/api/schede/')) {

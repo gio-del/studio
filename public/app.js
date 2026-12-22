@@ -429,10 +429,28 @@ const docRow = (d, extra) => h('div', { class: 'doc' },
   d.preview ? h('p', { class: 'small muted doc-prev' }, d.preview) : null,
   obsidianUrl(d.url) || extra ? h('div', { class: 'row-btn' }, obsidianUrl(d.url) ? h('a', { class: 'btn ghost', href: d.url }, 'Apri in Obsidian', icon('fuori')) : null, extra || null) : null);
 
-// Schede da rileggere: «Riletta» si ricorda solo nel browser (localStorage), per scheda e traguardo.
+// Schede da rileggere: «Riletta» si ricorda per scheda e traguardo, sul server se può salvarla (uguale su ogni dispositivo);
+// localStorage fa da copia, ed è l'unica memoria quando il server non salva.
+let readServer = null; // non ancora chiesto
 const readKey = (c) => `riletta:${c.name}:${c.milestone}`;
 const readGet = (c) => { try { return !!localStorage.getItem(readKey(c)); } catch { return false; } };
-const readSet = (c) => { try { localStorage.setItem(readKey(c), '1'); } catch { /* senza memoria torna alla prossima visita */ } };
+const readCache = (key) => { try { localStorage.setItem(key, '1'); } catch { /* senza memoria torna alla prossima visita */ } };
+// Un invio fallito non si perde: la voce resta in localStorage e `readSync` la riprova.
+const readSend = (name, milestone) => api('/api/ripasso-letto', { name, milestone }).catch(() => {});
+const readSet = (c) => { readCache(readKey(c)); if (readServer !== false) readSend(c.name, c.milestone); };
+// Unione: le voci del server entrano nella copia, quelle solo locali salgono sul server.
+async function readSync() {
+  let r;
+  try { r = await api('/api/ripasso-letto'); } catch { return; }
+  readServer = r.server === true;
+  if (!readServer) return;
+  const known = new Set(r.keys);
+  known.forEach(readCache);
+  let local = [];
+  try { local = Object.keys(localStorage).filter((k) => !known.has(k)); } catch { return; }
+  const missing = local.map((k) => /^riletta:(.+):(\d+)$/.exec(k)).filter(Boolean);
+  (async () => { for (const [, name, milestone] of missing) await readSend(name, Number(milestone)); })();
+}
 function cardsDue(list) {
   const due = (Array.isArray(list) ? list : []).filter((c) => c && typeof c.name === 'string' && Number.isInteger(c.milestone) && !readGet(c)).slice(0, 3);
   if (!due.length) return null;
@@ -526,6 +544,7 @@ function weekPaceLine(p) {
 // Oggi: una cosa sola. Prima le lacune da ripassare, poi il passo dell'area di oggi, sotto le altre aree.
 async function pageOggi(main) {
   const o = await api('/api/overview');
+  await readSync();
   setBadge(o.gapsTotal);
   const by = Object.fromEntries(o.areas.map((a) => [a.area, a]));
   main.append(h('p', { class: 'overline' }, longDate(o.date)), h('h1', null, 'Oggi'));
