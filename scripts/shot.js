@@ -32,8 +32,8 @@ Verifica finale: disegnare da zero una elezione del leader con un nodo che cade
 
 ### Settimana 2: Elezione del leader
 - [x] Guardare la lezione sulle elezioni (risorsa: [Lezione 6](https://example.com/l6), 50 min)
-- [ ] Leggere il capitolo sul consenso (Raft) e rifare lo schema delle elezioni (risorsa: [Capitolo 5, «Consenso»](https://example.com/c5), 40 min)
-- [ ] Simulare tre guasti sul sito di visualizzazione di Raft (risorsa: [Raft in azione](https://example.com/raft), 30 min)
+- [ ] Leggere il capitolo sul consenso (Raft) e rifare lo schema delle elezioni (risorsa: [Capitolo 5, «Consenso»](https://example.com/c5), 40 min, PC)
+- [ ] Simulare tre guasti sul sito di visualizzazione di Raft (risorsa: [Raft in azione](https://example.com/raft), 30 min, telefono)
 - [ ] Scrivere cinque domande per il ripasso (risorsa: Libro di testo, 20 min)
 
 ### Settimana 3: Log e compattazione

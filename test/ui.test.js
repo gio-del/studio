@@ -985,6 +985,55 @@ test('interfaccia: login, pagine, telefono, tocchi ripetuti, XSS, segnalazione',
   fs.rmSync(path.join(dir, 'Schede'), { recursive: true });
   await go('#/altro');
 
+  // Dove si fa il passo: etichetta sulle card; al telefono «Oggi» propone il passo «Dal telefono», l'interruttore inverte
+  {
+    const progDir = path.join(dir, 'programma');
+    const saved = new Map(fs.readdirSync(progDir).map((f) => [f, fs.readFileSync(path.join(progDir, f))]));
+    const cal = fs.readFileSync(path.join(dir, 'calendario.md'));
+    for (const f of saved.keys()) fs.rmSync(path.join(progDir, f));
+    fs.writeFileSync(path.join(progDir, 'dove.md'), '# Dove\n## Parte 1: Qui\n### Settimana 1\n- [ ] Compilare il progetto (risorsa: Appunti, 30 min, PC)\n## Parte 2: Ovunque\n### Settimana 1\n- [ ] Ascoltare la lezione (risorsa: Appunti, 15 min, telefono)\n');
+    fs.rmSync(path.join(dir, 'calendario.md'));
+    const proposed = () => ev('document.querySelector("section.hero > .step").textContent');
+    const chipText = (sel) => ev(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); return e && e.offsetParent !== null && e.querySelector("svg") ? e.textContent : null; })()`);
+    const pick = async (v) => { await ev(`document.querySelector("[data-place=${v}]").click(); document.querySelector("[data-place=${v}]").click()`); };
+    for (const [width, mobile] of [[390, true], [1280, false]]) {
+      for (const tema of ['light', 'dark']) {
+        const what = `dove ${width} ${tema}`;
+        await c.send('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile });
+        await c.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: tema }] });
+        await ev('localStorage.removeItem("dove")');
+        await go('#/altro'); await go('#/oggi');
+        await waitFor('!!document.querySelector(".place-switch")', what);
+        const first = mobile ? ['Ascoltare la lezione', 'Dal telefono'] : ['Compilare il progetto', 'Serve il PC'];
+        const other = mobile ? ['Compilare il progetto', 'Serve il PC'] : ['Ascoltare la lezione', 'Dal telefono'];
+        assert.deepStrictEqual([await proposed(), await chipText('section.hero > .place-line .chip')], first, what);
+        assert.strictEqual(await chipText('.after-step .chip'), mobile ? 'Serve il PC' : null, what);
+        await noOverflow(what); await targets(what);
+        await pick(mobile ? 'pc' : 'telefono');
+        assert.deepStrictEqual([await proposed(), await chipText('section.hero > .place-line .chip')], other, what);
+        // la scelta resta nel browser anche dopo aver cambiato pagina
+        await go('#/altro'); await go('#/oggi');
+        await waitFor('!!document.querySelector(".place-switch")', what);
+        assert.strictEqual(await proposed(), other[0], what);
+        await go('#/area/dove');
+        await waitFor('!!document.querySelector("#adesso .place-line")', what);
+        assert.strictEqual(await chipText('#adesso .place-line .chip'), 'Serve il PC', what);
+        assert.strictEqual(await ev('[...document.querySelectorAll("button.step .chip.place")].map((e) => e.textContent).join("|")'), 'Serve il PC|Dal telefono', what);
+        await noOverflow(what);
+        await go('#/cerca?q=lezione');
+        await waitFor('!!document.querySelector("#risultati .chip.place")', what);
+        assert.strictEqual(await chipText('#risultati .chip.place'), 'Dal telefono', what);
+        await noOverflow(what);
+      }
+    }
+    await ev('localStorage.removeItem("dove")');
+    await c.send('Emulation.setEmulatedMedia', { features: [] });
+    await c.send('Emulation.setDeviceMetricsOverride', { width: 360, height: 740, deviceScaleFactor: 1, mobile: true });
+    fs.rmSync(path.join(progDir, 'dove.md'));
+    for (const [f, data] of saved) fs.writeFileSync(path.join(progDir, f), data);
+    fs.writeFileSync(path.join(dir, 'calendario.md'), cal);
+  }
+
   // Altro: Esci riporta al login e nasconde il menu
   await go('#/altro');
   await waitFor('!!document.querySelector("#esci")', 'altro');

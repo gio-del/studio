@@ -205,6 +205,12 @@ form.report .row-btn { display: flex; gap: var(--s2); }
 .seg { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: var(--s1); background: var(--surface-2); border-radius: var(--r-ctl); padding: var(--s1); margin: 0 0 var(--s4); }
 .seg a { min-height: 44px; display: grid; place-items: center; border-radius: 9px; color: var(--muted); text-decoration: none; font-weight: 650; }
 .seg a[aria-current="page"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+.seg button { min-height: 44px; border: 1px solid transparent; border-radius: 9px; background: none; color: var(--muted); font-weight: 650; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--surface); border-color: var(--edge); color: var(--ink); }
+.place-line { display: flex; margin: 0 0 var(--s2); }
+.row .place-line, button.step .place-line { margin: var(--s1) 0 0; }
+.after-step { margin-top: var(--s3); padding-top: var(--s3); border-top: 1px solid var(--line); }
+.after-step p { margin: 0 0 var(--s1); }
 .entry .top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; }
 .entry time { font-weight: 700; margin-right: 2px; }
 .entry.fine { border-left: 4px solid var(--primary); }

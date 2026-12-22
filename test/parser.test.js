@@ -358,3 +358,26 @@ test('fatto: scelta facoltativa in coda alla riga, righe vecchie senza campo', (
   }
   assert.strictEqual(P.parseFatto(`${entry.text} | boh`), null);
 });
+
+test('passo: dove si fa (`telefono` / `PC`) accanto al tempo; righe vecchie e valori sconosciuti senza etichetta', () => {
+  const P = require('../lib/parser');
+  const step = (inner) => P.parseStep(`- [ ] Leggere (risorsa: ${inner})`);
+  for (const [inner, place, time, title] of [
+    ['[Guida](https://example.com/a), 30 min, telefono', 'telefono', '30 min', 'Guida'],
+    ['[Guida](https://example.com/a), 1,5 h, PC', 'pc', '1,5 h', 'Guida'],
+    ['[Guida](https://example.com/a), Telefono, 30 min', 'telefono', '30 min', 'Guida'],
+    ['Appunti, 30 min, pc', 'pc', '30 min', 'Appunti'],
+    ['Appunti, TELEFONO', 'telefono', '', 'Appunti'],
+    ['[Guida](https://example.com/a), 30 min', undefined, '30 min', 'Guida'],
+    ['Appunti, 30 min', undefined, '30 min', 'Appunti'],
+    ['[Guida](https://example.com/a), 30 min, tablet', undefined, '30 min, tablet', 'Guida'],
+    ['[Il mio, PC](https://example.com/a), 30 min', undefined, '30 min', 'Il mio, PC'],
+    ['Telefono, 10 min', undefined, '10 min', 'Telefono'],
+  ]) {
+    const s = step(inner);
+    assert.deepStrictEqual([s.place, s.time, s.resource.title, s.text], [place, time, title, 'Leggere'], inner);
+    assert.strictEqual('place' in s, !!place, inner);
+  }
+  const sum = P.summarize(P.parseProgram('## Parte 1: A\n### Settimana 1\n- [ ] x (risorsa: Appunti, 5 min, PC)\n'));
+  assert.strictEqual(sum.next.place, 'pc');
+});
