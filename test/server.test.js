@@ -939,7 +939,6 @@ test('overview: dataAge dalla data di modifica più recente, senza leggere né s
   const all = ['progressi.md', 'verifiche.md', 'feedback.md'].filter((f) => fs.existsSync(path.join(dir, f)));
   for (const f of all) set(f, 10);
   for (const f of fs.readdirSync(path.join(dir, 'programma'))) set(`programma/${f}`, 10);
-  const before = fs.readdirSync(dir).sort().join();
   assert.deepStrictEqual(await age(), { days: 10, file: (await age()).file });
   // «Fatto» a file del tutor fermi: segnalazioni.md è scritto dall'app e non conta
   const step = { part: 1, week: 1, index: 1 };
@@ -950,6 +949,7 @@ test('overview: dataAge dalla data di modifica più recente, senza leggere né s
   set('feedback.md', 1);
   assert.deepStrictEqual(await age(), { days: 1, file: 'feedback.md' });
   set('feedback.md', 10);
+  const before = fs.readdirSync(dir).sort().join();
   const prog = `programma/${fs.readdirSync(path.join(dir, 'programma'))[0]}`;
   set(prog, 2);
   assert.deepStrictEqual(await age(), { days: 2, file: prog });
