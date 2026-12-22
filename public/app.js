@@ -322,7 +322,7 @@ function noteBtn(note) {
 // Se la copia non riesce lo dice, con il testo da copiare a mano, e la sessione si apre solo dopo, con un altro tocco.
 const writeClipboard = (text) => new Promise((ok) => ok(navigator.clipboard.writeText(text)));
 function copyFailed(context, ...after) {
-  const text = h('textarea', { readonly: '', rows: '4', 'aria-label': 'Testo del passo' });
+  const text = h('textarea', { readonly: '', rows: '6', 'aria-label': 'Testo del passo' });
   text.value = context;
   const again = h('button', { class: 'btn', type: 'button', 'data-act': 'copia' }, 'Copia');
   again.addEventListener('click', async () => {
