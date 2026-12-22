@@ -494,7 +494,7 @@ test('interfaccia: login, pagine, telefono, tocchi ripetuti, XSS, segnalazione',
   await go('#/altro');
   await waitFor('!!document.querySelector("main a.row[href=\\"#/come-funziona\\"]")', 'voce Come funziona in Altro');
   await ev('(() => { const a = document.querySelector("main a.row[href=\\"#/come-funziona\\"]"); a.click(); a.click(); a.click(); return true; })()');
-  await waitFor('document.querySelectorAll("section.how").length === 7 && document.querySelectorAll("main h1").length === 1', 'come funziona dopo i tocchi');
+  await waitFor('document.querySelectorAll("section.how").length === 8 && document.querySelectorAll("main h1").length === 1', 'come funziona dopo i tocchi');
 
   // Telefono stretto e largo, tema scuro: niente scroll orizzontale, etichette del menu che non si toccano
   for (const w of [340, 390]) {
