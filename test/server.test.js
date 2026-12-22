@@ -1054,3 +1054,20 @@ test('STUDIO_DIR che è un link e link che restano dentro: tutto funziona', asyn
   await data.appendReport({ area: 'algoritmi', type: 'altro', text: 'x' });
   assert.ok((await data.feedback()).open.some((r) => r.text === 'x'));
 });
+
+test('schede oltre il limite: restano le 300 più recenti, i file senza data non contano', async (t) => {
+  const { call, login, dir } = await start(t);
+  const c = await login();
+  const get = async (p) => (await call('GET', p, null, c)).json();
+  fs.mkdirSync(path.join(dir, 'Schede'));
+  const names = Array.from({ length: 305 }, (_, i) => `${new Date(Date.UTC(2025, 0, 1 + i)).toISOString().slice(0, 10)} algoritmi - passo ${i}.md`);
+  for (const n of names) fs.writeFileSync(path.join(dir, 'Schede', n), '# S\ncomunissimo');
+  // ordinati per nome, questi starebbero sia prima sia dopo quelli datati
+  for (const n of ['0 appunti.md', 'zz appunti.md']) fs.writeFileSync(path.join(dir, 'Schede', n), 'comunissimo');
+  const newest = names[304];
+  const { schede } = await get('/api/schede');
+  assert.deepStrictEqual(schede.map((s) => s.name), names.slice(5).reverse());
+  const one = await call('GET', `/api/schede/${encodeURIComponent(newest)}`, null, c);
+  assert.strictEqual(one.status, 200);
+  assert.strictEqual((await get('/api/cerca?q=comunissimo')).schede[0].name, newest, 'anche con più di 30 risultati');
+});
