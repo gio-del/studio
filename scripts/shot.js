@@ -69,7 +69,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const [, , hash = '#/oggi', tema = 'chiaro', width = '390', action = ''] = process.argv;
   const dir = demoDir();
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-shot-'));
-  const server = createServer({ config: readConfig({ STUDIO_DIR: dir, AUTH_PASSWORD: 'demo', PORT: '0', STUDIO_SESSION_URL: 'https://example.com/sessione', STUDIO_SESSION_NAME: 'studio', HS_OBSIDIAN_VAULT: 'Demo' }) });
+  const server = createServer({ config: readConfig({ STUDIO_DIR: dir, STUDIO_NOTICES_FILE: process.env.STUDIO_NOTICES_FILE, AUTH_PASSWORD: 'demo', PORT: '0', STUDIO_SESSION_URL: 'https://example.com/sessione', STUDIO_SESSION_NAME: 'studio', HS_OBSIDIAN_VAULT: 'Demo' }) });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
   const port = 20000 + Math.floor(Math.random() * 20000);

@@ -32,7 +32,9 @@ test('interfaccia: login, pagine, telefono, tocchi ripetuti, XSS, segnalazione',
   fs.writeFileSync(path.join(dir, 'calendario.md'), '- Sistemi | lun,mer | 07:15 | 30\n- <b>x</b> | dom | 09:00 | 45\n');
   fs.writeFileSync(path.join(dir, 'obiettivi.md'), '# Obiettivi\n- imparare, 7 ore a settimana <b>x</b>\n');
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-ui-'));
-  const server = createServer({ config: readConfig({ STUDIO_DIR: dir, AUTH_PASSWORD: 'segreto', PORT: '0', STUDIO_SESSION_URL: 'https://example.com/sessione', STUDIO_SESSION_NAME: 'tutor', HS_OBSIDIAN_VAULT: 'Il mio vault' }) });
+  const noticesFile = path.join(tmp, 'notices.json');
+  let clock = 0; // avanti nel tempo per saltare la cache degli avvisi
+  const server = createServer({ now: () => Date.now() + clock, config: readConfig({ STUDIO_DIR: dir, AUTH_PASSWORD: 'segreto', PORT: '0', STUDIO_NOTICES_FILE: noticesFile, STUDIO_SESSION_URL: 'https://example.com/sessione', STUDIO_SESSION_NAME: 'tutor', HS_OBSIDIAN_VAULT: 'Il mio vault' }) });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
   const dport = 20000 + Math.floor(Math.random() * 20000);
@@ -1061,6 +1063,34 @@ test('interfaccia: login, pagine, telefono, tocchi ripetuti, XSS, segnalazione',
     fs.rmSync(path.join(progDir, 'dove.md'));
     for (const [f, data] of saved) fs.writeFileSync(path.join(progDir, f), data);
     fs.writeFileSync(path.join(dir, 'calendario.md'), cal);
+  }
+
+  // Avvisi di chi ospita l'app: in cima a «Oggi», solo testo, senza pulsanti; senza avvisi la pagina è come prima
+  {
+    for (const tema of ['light', 'dark']) {
+      const what = `avvisi ${tema}`;
+      await c.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 800, deviceScaleFactor: 1, mobile: true });
+      await c.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: tema }] });
+      fs.rmSync(noticesFile, { force: true });
+      clock += 60000;
+      await go('#/altro'); await go('#/oggi');
+      await waitFor('!!document.querySelector(".weekline")', what);
+      assert.strictEqual(await ev('document.querySelector(".notices")'), null, what);
+      const before = await ev('[...document.querySelector("#main h1").parentElement.children].map((e) => e.tagName + e.className).join()');
+      fs.writeFileSync(noticesFile, JSON.stringify({ notices: [{ id: 'a', text: `<img src=x> ${'parolalunghissima'.repeat(12)}`, since: new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 16) + 'Z' }] }));
+      clock += 60000;
+      await go('#/altro'); await go('#/oggi');
+      await waitFor('!!document.querySelector(".notices")', what);
+      assert.strictEqual(await ev('document.querySelector("#main h1").nextElementSibling.matches(".notices")'), true, what);
+      assert.match(await ev('document.querySelector(".notices p").textContent'), /^<img src=x> /, what);
+      assert.strictEqual(await ev('document.querySelector(".notices time").textContent'), 'da 3 ore', what);
+      assert.strictEqual(await ev('document.querySelectorAll(".notices img, .notices button, .notices a").length'), 0, what);
+      assert.strictEqual(await ev('[...document.querySelector("#main h1").parentElement.children].filter((e) => !e.matches(".notices")).map((e) => e.tagName + e.className).join()'), before, what);
+      await noOverflow(what);
+    }
+    fs.rmSync(noticesFile, { force: true });
+    clock += 60000;
+    await c.send('Emulation.setEmulatedMedia', { features: [] });
   }
 
   // Altro: Esci riporta al login e nasconde il menu

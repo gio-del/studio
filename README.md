@@ -16,7 +16,15 @@ Il dettaglio di ogni funzione e il formato dei file sono in `docs/formato.md`.
 
     STUDIO_DIR=/percorso/dati AUTH_PASSWORD_FILE=/percorso/password PORT=8080 node server.js
 
-Variabili: `STUDIO_DIR` (cartella dei dati, obbligatoria), `AUTH_PASSWORD` o `AUTH_PASSWORD_FILE`, `AUTH_USER` (default `studio`), `STATE_DIR` (facoltativa: cartella dove salvare le sessioni di accesso in `sessions.json`, solo l'hash SHA-256 dei token, permessi 0600, così restano valide dopo un riavvio; mettila fuori da `STUDIO_DIR`, che può essere scritta da altri; senza, le sessioni stanno solo in memoria), `STUDIO_SESSION_URL` e `STUDIO_SESSION_NAME` (facoltative: dove aprire la sessione del tutor, o solo il suo nome), `STUDIO_SESSION_URL_FILE` (facoltativa, per un indirizzo che cambia a ogni riavvio: un file con una sola riga, l'indirizzo `https://` attuale, scritto da chi ospita l'app e riletto a ogni richiesta; se manca, è vuoto o non valido vale `STUDIO_SESSION_URL`; mettilo fuori da `STUDIO_DIR`, che può essere scritta da altri), `STUDIO_GOAL_HOURS` (obiettivo di ore a settimana, intero o mezze ore da 1 a 40, default 7; un valore non valido dà il default), `LISTEN_HOST` (default `127.0.0.1`), `PORT` (default 8080). Formato dei file: `docs/formato.md`.
+Variabili: `STUDIO_DIR` (cartella dei dati, obbligatoria), `AUTH_PASSWORD` o `AUTH_PASSWORD_FILE`, `AUTH_USER` (default `studio`), `STATE_DIR` (facoltativa: cartella dove salvare le sessioni di accesso in `sessions.json`, solo l'hash SHA-256 dei token, permessi 0600, così restano valide dopo un riavvio; mettila fuori da `STUDIO_DIR`, che può essere scritta da altri; senza, le sessioni stanno solo in memoria), `STUDIO_SESSION_URL` e `STUDIO_SESSION_NAME` (facoltative: dove aprire la sessione del tutor, o solo il suo nome), `STUDIO_SESSION_URL_FILE` (facoltativa, per un indirizzo che cambia a ogni riavvio: un file con una sola riga, l'indirizzo `https://` attuale, scritto da chi ospita l'app e riletto a ogni richiesta; se manca, è vuoto o non valido vale `STUDIO_SESSION_URL`; mettilo fuori da `STUDIO_DIR`, che può essere scritta da altri), `STUDIO_NOTICES_FILE` (facoltativa: avvisi di chi ospita l'app, in cima a «Oggi»; vedi sotto), `STUDIO_GOAL_HOURS` (obiettivo di ore a settimana, intero o mezze ore da 1 a 40, default 7; un valore non valido dà il default), `LISTEN_HOST` (default `127.0.0.1`), `PORT` (default 8080). Formato dei file: `docs/formato.md`.
+
+### Avvisi di chi ospita l'app
+
+`STUDIO_NOTICES_FILE` è un file JSON scritto da chi ospita l'app per ciò che l'app non può calcolare da sola. Mettilo fuori da `STUDIO_DIR`, che può essere scritta da altri.
+
+    {"notices":[{"id":"sync","text":"La sincronizzazione è ferma","since":"2026-12-22T14:30Z"}]}
+
+`since` è in UTC (`AAAA-MM-GGTHH:MMZ`). Si mostrano al massimo 5 avvisi, il testo come solo testo e tagliato a 300 caratteri; una voce incompleta o non valida (`id` da 1 a 100 caratteri) è scartata. Se il file manca, non si legge, non è JSON o supera 64 KiB non c'è nessun avviso. Il server lo rilegge al più ogni 5 secondi: per toglierne uno, toglilo dal file. `/api/overview` li espone in `notices`.
 
 ## App Android
 

@@ -490,6 +490,23 @@ function streakWidget(o) {
     h('p', { class: 'small streak-msg' }, frase));
 }
 
+// Da quanto vale un avviso: minuti, ore, giorni.
+function sinceText(since) {
+  const min = Math.floor((Date.now() - Date.parse(since)) / 60000);
+  if (!(min >= 1)) return 'da adesso';
+  if (min < 60) return `da ${plural(min, 'minuto', 'minuti')}`;
+  if (min < 1440) return `da ${plural(Math.floor(min / 60), 'ora', 'ore')}`;
+  return `da ${plural(Math.floor(min / 1440), 'giorno', 'giorni')}`;
+}
+
+// Avvisi di chi ospita l'app: solo testo, nessun modo di nasconderli (spariscono quando il file non li ha più).
+function noticesBox(list) {
+  if (!list || !list.length) return null;
+  return h('section', { class: 'card notices', 'aria-label': 'Avvisi' },
+    h('ul', null, list.map((n) => h('li', null, icon('lacuna'),
+      h('div', null, h('p', null, n.text), h('time', { class: 'small', datetime: n.since }, sinceText(n.since)))))));
+}
+
 // Quanto serve da qui a domenica per l'obiettivo (niente a obiettivo raggiunto).
 function weekPaceLine(p) {
   if (!p) return null;
@@ -504,6 +521,8 @@ async function pageOggi(main) {
   setBadge(o.gapsTotal);
   const by = Object.fromEntries(o.areas.map((a) => [a.area, a]));
   main.append(h('p', { class: 'overline' }, longDate(o.date)), h('h1', null, 'Oggi'));
+  const notices = noticesBox(o.notices);
+  if (notices) main.append(notices);
   if (o.week) {
     const wm = Number(o.week.minutes) || 0;
     const sw = streakWidget(o);
@@ -568,7 +587,7 @@ async function pageOggi(main) {
       btn ? h('div', { class: 'actions' }, btn) : null, holder));
   }
   const fr = firstRun();
-  if (fr) main.querySelector('h1').after(fr);
+  if (fr) (notices || main.querySelector('h1')).after(fr);
   const later = o.later.map((l) => by[l.area]).filter(Boolean);
   if (later.length) main.append(h('h2', null, 'Poi oggi'), areaRows(later, Object.fromEntries(o.later.map((l) => [l.area, `${l.time} · ${l.minutes} min`]))));
   const rest = o.areas.filter((a) => (!f || a.area !== f.area) && !later.includes(a));
