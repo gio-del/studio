@@ -5,6 +5,11 @@
     "minutes": 120,
     "goalMinutes": 420
   },
+  "weekPace": {
+    "missing": 300,
+    "days": 7,
+    "perDay": 45
+  },
   "streak": 1,
   "streakWeek": {
     "days": [
@@ -52,8 +57,8 @@
     "days": 0
   },
   "missedYesterday": null,
-  "nextSession": null,
   "todayPlan": [],
+  "nextSession": null,
   "areas": [
     {
       "area": "algoritmi",
@@ -221,12 +226,12 @@
     }
   ],
   "schedeDaRileggere": [],
-  "session": {
-    "url": null,
-    "name": null
-  },
   "dataAge": {
     "days": 2,
     "file": "progressi.md"
+  },
+  "session": {
+    "url": null,
+    "name": null
   }
 }
