@@ -7,10 +7,11 @@ const path = require('node:path');
 const { createServer, readConfig } = require('../server');
 const { createData } = require('../lib/data');
 const { makeFixture } = require('./fixture');
+const { createRiletta, readKey } = require('../lib/riletta');
 
-async function start(t) {
+async function start(t, env = {}) {
   const dir = makeFixture();
-  const config = readConfig({ STUDIO_DIR: dir, AUTH_PASSWORD: 'segreto', PORT: '0' });
+  const config = readConfig({ STUDIO_DIR: dir, AUTH_PASSWORD: 'segreto', PORT: '0', ...env });
   const server = createServer({ config, now: () => new Date(2026, 10, 9, 12, 5).getTime() });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   t.after(() => { server.close(); fs.rmSync(dir, { recursive: true, force: true }); });
@@ -1150,4 +1151,38 @@ test('avvisi di chi ospita l\'app: STUDIO_NOTICES_FILE in /api/overview, dato no
   fs.rmSync(file);
   fs.mkdirSync(file);
   assert.deepStrictEqual(await get(), [], 'non è un file');
+});
+
+test('ripasso-letto: con STATE_DIR salva, rifiuta chiavi non valide e POST senza sessione, riparte da un file rovinato', async (t) => {
+  const state = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-state-'));
+  t.after(() => fs.rmSync(state, { recursive: true, force: true }));
+  const file = path.join(state, 'riletta.json');
+  fs.writeFileSync(file, '{rotto');
+  t.mock.method(console, 'warn', () => {});
+  const { call, login, dir } = await start(t, { STATE_DIR: state });
+  const c = await login();
+  const before = fs.readdirSync(dir).sort();
+  const get = async () => (await call('GET', '/api/ripasso-letto', null, c)).json();
+  assert.deepStrictEqual(await get(), { server: true, keys: [] });
+  const one = { name: '2026-11-08 Zeta - Uno.md', milestone: 1 };
+  assert.strictEqual((await call('POST', '/api/ripasso-letto', one)).status, 401);
+  assert.strictEqual((await call('GET', '/api/ripasso-letto')).status, 401);
+  for (const bad of [{}, { ...one, milestone: 2 }, { ...one, milestone: '1' }, { ...one, name: '../x.md' }, { ...one, name: '2026-11-08 a/b - c.md' }, { ...one, name: `2026-11-08 Zeta - ${'x'.repeat(300)}.md` }]) {
+    assert.strictEqual((await call('POST', '/api/ripasso-letto', bad, c)).status, 400, JSON.stringify(bad));
+  }
+  for (let i = 0; i < 2; i++) assert.strictEqual((await call('POST', '/api/ripasso-letto', one, c)).status, 200);
+  assert.deepStrictEqual((await get()).keys, ['riletta:2026-11-08 Zeta - Uno.md:1']);
+  assert.strictEqual(fs.statSync(file).mode & 0o777, 0o600);
+  assert.deepStrictEqual(createRiletta(state).list(), (await get()).keys, 'resta dopo un riavvio');
+  assert.deepStrictEqual(fs.readdirSync(dir).sort(), before, 'niente in STUDIO_DIR');
+  const small = createRiletta(state, 2);
+  for (const n of [3, 7]) small.add(readKey(one.name, n));
+  assert.deepStrictEqual(small.list(), [3, 7].map((n) => readKey(one.name, n)), 'le più vecchie tolte');
+});
+
+test('ripasso-letto senza STATE_DIR: il server non salva', async (t) => {
+  const { call, login } = await start(t);
+  const c = await login();
+  assert.deepStrictEqual(await (await call('GET', '/api/ripasso-letto', null, c)).json(), { server: false, keys: [] });
+  assert.strictEqual((await call('POST', '/api/ripasso-letto', { name: '2026-11-08 Zeta - Uno.md', milestone: 1 }, c)).status, 404);
 });
