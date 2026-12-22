@@ -202,6 +202,41 @@ test('sessione del tutor: variabili facoltative, solo URL http(s)', async (t) =>
   assert.deepStrictEqual(fb.session, { url: null, name: null });
 });
 
+test('indirizzo della sessione da STUDIO_SESSION_URL_FILE: riletto a ogni richiesta, altrimenti ripiego', async (t) => {
+  const dir = makeFixture();
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-url-'));
+  const file = path.join(tmp, 'url');
+  const env = { STUDIO_DIR: dir, AUTH_PASSWORD: 'segreto', STUDIO_SESSION_URL_FILE: file, STUDIO_SESSION_NAME: 'tutor' };
+  const servers = [];
+  t.after(() => { for (const s of servers) s.close(); for (const d of [dir, tmp]) fs.rmSync(d, { recursive: true, force: true }); });
+  const session = async (extra) => {
+    const server = createServer({ config: readConfig({ ...env, ...extra }) });
+    servers.push(server);
+    await new Promise((r) => server.listen(0, '127.0.0.1', r));
+    const base = `http://127.0.0.1:${server.address().port}`;
+    const login = await fetch(`${base}/api/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ user: 'studio', password: 'segreto' }) });
+    const cookie = login.headers.get('set-cookie').split(';')[0];
+    return async () => (await (await fetch(`${base}/api/feedback`, { headers: { cookie } })).json()).session;
+  };
+  const fixed = await session({ STUDIO_SESSION_URL: 'https://example.com/fisso' });
+  const nameOnly = await session({});
+  const check = async (url, what) => {
+    assert.deepStrictEqual(await fixed(), { url: url || 'https://example.com/fisso', name: 'tutor' }, what);
+    assert.deepStrictEqual(await nameOnly(), { url, name: 'tutor' }, what);
+  };
+  await check(null, 'file assente');
+  for (const v of ['https://example.com/uno', 'https://example.com/due']) {
+    fs.writeFileSync(file, `${v}\n`);
+    await check(v, 'indirizzo nuovo alla richiesta dopo');
+  }
+  for (const bad of ['', '\n', 'http://example.com/s', 'javascript:alert(1)', 'https://example.com/s altro', 'https://example.com/s\naltro\n', ' https://example.com/s', `https://example.com/${'a'.repeat(3000)}`]) {
+    fs.writeFileSync(file, bad);
+    await check(null, JSON.stringify(bad.slice(0, 40)));
+  }
+  fs.rmSync(file); fs.mkdirSync(file);
+  await check(null, 'una cartella');
+});
+
 test('verifica finale: sparisce con la riga fine, o con passi ancora aperti', async (t) => {
   const { call, login, dir } = await start(t);
   const c = await login();
