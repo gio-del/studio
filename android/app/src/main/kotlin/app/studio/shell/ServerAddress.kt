@@ -2,7 +2,7 @@ package app.studio.shell
 
 import java.net.URI
 
-/** Validazione dell'indirizzo del server: solo https, mai vuoto. Logica pura (test JVM). */
+/** Validation of the server address: https only, never empty. Pure logic (JVM test). */
 sealed class AddressResult {
     data class Ok(val url: String) : AddressResult()
     data class Invalid(val reason: Reason) : AddressResult()

@@ -1,5 +1,5 @@
 'use strict';
-// L'icona dell'APK deve restare uguale a public/icon.svg (colore e forme), scalata nella zona sicura (66 dp su 108).
+// The APK icon must stay the same as public/icon.svg (colour and shapes), scaled into the safe zone (66 dp of 108).
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -13,13 +13,13 @@ const attr = (tag, name) => (new RegExp(`\\b${name}="([^"]*)"`, 'i').exec(tag) |
 const svgTag = (name) => svg.match(new RegExp(`<${name}\\b[^>]*>`, 'g'));
 const norm = (d) => d.replace(/[,\s]+/g, ' ').trim();
 
-test('lo sfondo adattivo ha il verde di public/icon.svg', () => {
+test('the adaptive background has the green of public/icon.svg', () => {
   const bg = attr(svgTag('rect')[0], 'fill');
   assert.match(read('drawable/ic_launcher_bg.xml'), new RegExp(`android:color="${bg}"`, 'i'));
 });
 
 for (const file of ['drawable/ic_launcher_fg.xml', 'drawable/ic_launcher_mono.xml']) {
-  test(`${file}: stesse forme dell'SVG, nella zona sicura`, () => {
+  test(`${file}: same shapes as the SVG, in the safe zone`, () => {
     const xml = read(file);
     const group = xml.match(/<group\b[^>]*>/)[0];
     const s = parseFloat(attr(group, 'android:scaleX'));
@@ -28,7 +28,7 @@ for (const file of ['drawable/ic_launcher_fg.xml', 'drawable/ic_launcher_mono.xm
     const svgPaths = svgTag('path');
     const circle = svgTag('circle')[0];
     const [cx, cy, r, sw] = ['cx', 'cy', 'r', 'stroke-width'].map((n) => parseFloat(attr(circle, n)));
-    // anello: il cerchio dell'SVG; spunta e arco: gli stessi tracciati
+    // ring: the SVG circle; tick and arc: the same paths
     assert.strictEqual(paths.length, 3);
     assert.match(attr(paths[0], 'android:pathData'), new RegExp(`^M${cx},${cy}m-${r},0a${r},${r} 0 1,1 ${2 * r},0`));
     svgPaths.forEach((p, i) => {
@@ -39,7 +39,7 @@ for (const file of ['drawable/ic_launcher_fg.xml', 'drawable/ic_launcher_mono.xm
     assert.strictEqual(attr(paths[0], 'android:strokeWidth'), String(sw));
     assert.strictEqual(attr(paths[0], 'android:strokeAlpha'), attr(circle, 'stroke-opacity').replace(/^\./, '0.'));
     for (const p of paths) assert.match(attr(p, 'android:strokeColor'), /^#fff(fff)?$/i);
-    // scala uniforme, centro dell'SVG al centro di 108, cerchio esterno dentro 66 dp
+    // uniform scale, centre of the SVG at the centre of 108, outer circle within 66 dp
     assert.strictEqual(attr(group, 'android:scaleY'), attr(group, 'android:scaleX'));
     assert.ok(Math.abs(256 * s + tx - 54) < 0.05);
     assert.strictEqual(attr(group, 'android:translateY'), attr(group, 'android:translateX'));
@@ -47,7 +47,7 @@ for (const file of ['drawable/ic_launcher_fg.xml', 'drawable/ic_launcher_mono.xm
   });
 }
 
-test("l'icona adattiva usa sfondo, primo piano e monochrome", () => {
+test("the adaptive icon uses background, foreground and monochrome", () => {
   const x = read('mipmap-anydpi-v26/ic_launcher.xml');
   for (const l of ['background:ic_launcher_bg', 'foreground:ic_launcher_fg', 'monochrome:ic_launcher_mono']) {
     const [t, d] = l.split(':');

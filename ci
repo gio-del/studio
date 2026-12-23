@@ -1,8 +1,8 @@
 #!/bin/sh
-# CI del Project (contratto ./ci [sezione…], nessun argomento = tutto): nessun segreto, nessuna rete,
-# esce al primo controllo fallito.
-#   backend   sintassi e test (parser, server, sicurezza, interfaccia se c'è Chromium)
-#   android   test JVM e APK di debug di android/ (salta, scrivendolo, senza SDK Android: gira in GitHub Actions)
+# CI of the Project (contract ./ci [section…], no argument = everything): no secrets, no network,
+# exits at the first failed check.
+#   backend   syntax and tests (parser, server, security, interface if Chromium is there)
+#   android   JVM tests and debug APK of android/ (skips, saying so, without the Android SDK: runs in GitHub Actions)
 set -eu
 cd "$(dirname "$0")"
 
@@ -15,7 +15,7 @@ backend() {
 
 android() {
 	if [ -z "${ANDROID_HOME:-}${ANDROID_SDK_ROOT:-}" ] || ! command -v gradle >/dev/null 2>&1; then
-		echo "android: SALTATO (nessun SDK Android o gradle su questa macchina; la build gira in GitHub Actions)"
+		echo "android: SKIPPED (no Android SDK or gradle on this machine; the build runs in GitHub Actions)"
 		return 0
 	fi
 	(cd android && gradle --no-daemon testDebugUnitTest assembleDebug)
@@ -25,6 +25,6 @@ android() {
 for section in "$@"; do
 	case $section in
 	backend | android) echo "== ./ci $section" && "$section" ;;
-	*) echo "./ci: sezione sconosciuta '$section' (backend, android)" >&2 && exit 2 ;;
+	*) echo "./ci: unknown section '$section' (backend, android)" >&2 && exit 2 ;;
 	esac
 done

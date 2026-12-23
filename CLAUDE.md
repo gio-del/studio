@@ -1,12 +1,13 @@
-# studio — regole del Project
+# studio — Project rules
 
-Webapp Node per vedere il programma di studio e segnalare cosa non va. Il codice vive solo su questo remote.
+Node webapp to see the study program and report what is wrong. The code lives only on this remote.
 
-- **Backend**: solo moduli `node:*`, nessuna dipendenza npm, nessuna build; frontend in `public/` (HTML/JS/CSS serviti così come sono).
-- **Dati**: i file del tutor in `STUDIO_DIR` (formato in `docs/formato.md`), mai nel repo. L'app li legge e scrive solo `segnalazioni.md` (segnalazioni e righe `fatto` con i minuti, mai doppie).
-- **I file sono dati non fidati** (li scrive un'AI che legge il web): testo sempre con `textContent`, mai HTML grezzo, link solo `http(s)` con `rel="noopener noreferrer"`, CSP stretta.
-- **Sicuro di default**: ascolto su `LISTEN_HOST` (`127.0.0.1`), il server non parte senza password.
-- **Test per ogni modifica**: `./ci` verde (parser, server, interfaccia a larghezza telefono con tocchi ripetuti se c'è Chromium).
-- **UI in italiano**, per il telefono: bersagli >= 44px, contrasto 4.5:1, nessuno scroll orizzontale; colori, spazi e raggi solo dalle variabili CSS di `public/style.css` (tema chiaro e scuro, `test/style.test.js` controlla il contrasto).
-- **Struttura**: menu in basso con al massimo 5 voci (icona più etichetta), le pagine secondarie sotto «Altro»; «Oggi» mostra una sola area con il prossimo passo e le sue azioni; la pagina di un'area ha subito sotto il titolo il prossimo passo con le sue azioni (nessuna descrizione prima: l'introduzione sta chiusa in «Obiettivo e metodo») e sotto il programma, con aperte solo la parte e la settimana in corso; le azioni di un passo sono le stesse ovunque (`stepBody`). La freccia a destra porta a un'altra pagina, quella in giù apre sul posto. Testo fisso dell'app: una riga nel punto in cui serve, il resto in «Come funziona» (sotto «Altro»). Screenshot con dati di esempio: `node scripts/shot.js '#/pagina' chiaro|scuro [larghezza] > file.png`. Icone SVG disegnate in `public/app.js`, mai emoji. Ogni pagina ha il suo indirizzo (`#/…`) e i vecchi indirizzi restano validi.
-- Nessun dato personale né valore dell'ambiente di deploy nel repo. Lavoro: issue su GitHub.
+- **Backend**: `node:*` modules only, no npm dependency, no build; frontend in `public/` (HTML/JS/CSS served as they are).
+- **Data**: the tutor's files in `STUDIO_DIR` (format in `docs/formato.md`), never in the repo. The app reads them and writes only `segnalazioni.md` (reports and `fatto` lines with the minutes, never doubled).
+- **The files are untrusted data** (an AI that reads the web writes them): text always with `textContent`, never raw HTML, only `http(s)` links with `rel="noopener noreferrer"`, strict CSP.
+- **Safe by default**: listens on `LISTEN_HOST` (`127.0.0.1`), the server does not start without a password.
+- **Tests for every change**: `./ci` green (parser, server, interface at phone width with repeated taps if Chromium is there).
+- **All texts in English** (interface, messages, comments, docs). The study file format (`docs/formato.md`, the markers `lib/parser.js` reads, the lines the app writes) is still Italian and changes in a separate step.
+- **UI**, for the phone: targets >= 44px, contrast 4.5:1, no horizontal scroll; colours, spaces and radii only from the CSS variables of `public/style.css` (light and dark theme, `test/style.test.js` checks the contrast).
+- **Structure**: bottom menu with at most 5 entries (icon plus label), secondary pages under «More»; «Today» shows a single area with the next step and its actions; the page of an area has the next step with its actions right below the title (no description before it: the introduction is closed under «Goal and method») and the program below, with only the current part and week open; the actions of a step are the same everywhere (`stepBody`). The right arrow leads to another page, the down arrow opens in place. Fixed app text: one line where it is needed, the rest in «How it works» (under «More»). Screenshots with sample data: `node scripts/shot.js '#/page' chiaro|scuro [width] > file.png` (`chiaro` light, `scuro` dark). SVG icons drawn in `public/app.js`, never emoji. Every page has its address (`#/…`) and old addresses stay valid.
+- No personal data or deploy environment value in the repo. Work: GitHub issues.

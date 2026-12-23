@@ -118,12 +118,12 @@ class MainActivity : AppCompatActivity() {
                 try {
                     startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(target)).addCategory(Intent.CATEGORY_BROWSABLE))
                 } catch (e: ActivityNotFoundException) {
-                    // nessuna app per questo link: non si fa niente
+                    // no app for this link: nothing is done
                 }
                 return true
             }
 
-            // «Fatto» nell'app: poco dopo la richiesta il widget si aggiorna (la pagina non cambia).
+            // «Done» in the app: shortly after the request the widget is updated (the page does not change).
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                 if (request.method == "POST" && request.url.path == "/api/fatto") {
                     view.postDelayed({ StreakWidgetProvider.requestUpdate(applicationContext) }, 3000)
@@ -214,7 +214,7 @@ class MainActivity : AppCompatActivity() {
             } else if (ReminderWorker.canNotify(this)) {
                 ReminderWorker.setEnabled(this, true)
             } else {
-                // il permesso si chiede solo ora che l'owner accende l'opzione
+                // the permission is asked only now that the owner turns the option on
                 requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIFICATIONS)
             }
             return true

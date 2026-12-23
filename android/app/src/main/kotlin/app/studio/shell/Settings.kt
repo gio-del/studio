@@ -10,7 +10,7 @@ class Settings(context: Context) {
     var remindersOn: Boolean
         get() = prefs.getBoolean("reminders_on", false)
         set(v) = prefs.edit().putBoolean("reminders_on", v).apply()
-    /** Chiave `data|ora|area` dell'ultimo promemoria mostrato: una voce non suona due volte. */
+    /** `date|time|area` key of the last reminder shown: an entry does not ring twice. */
     var lastReminder: String?
         get() = prefs.getString("last_reminder", null)
         set(v) = prefs.edit().putString("last_reminder", v).apply()

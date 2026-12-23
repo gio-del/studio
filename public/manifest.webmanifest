@@ -1,8 +1,8 @@
 {
   "name": "Studio",
   "short_name": "Studio",
-  "description": "Il programma di studio: cosa fare oggi, i passi, le verifiche",
-  "lang": "it",
+  "description": "The study program: what to do today, the steps, the tests",
+  "lang": "en",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

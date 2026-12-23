@@ -4,7 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 data class PlanEntry(val area: String, val title: String, val time: String, val minutes: Int) {
-    /** Minuti dalla mezzanotte, o -1 se l'ora non è HH:MM. */
+    /** Minutes from midnight, or -1 if the time is not HH:MM. */
     val minuteOfDay: Int get() {
         val m = Regex("""(\d{2}):(\d{2})""").matchEntire(time) ?: return -1
         val h = m.groupValues[1].toInt(); val mi = m.groupValues[2].toInt()
@@ -13,12 +13,12 @@ data class PlanEntry(val area: String, val title: String, val time: String, val 
     val key: String get() = "$area|$time"
 }
 
-/** Voci di oggi di /api/overview (`todayPlan`, già senza riposo e «Fatto per oggi») e la data a cui si riferiscono. */
+/** Today's entries from /api/overview (`todayPlan`, already without rest and «Done for today») and the date they refer to. */
 data class Plan(val date: String, val entries: List<PlanEntry>)
 
-/** Calcolo puro «quando notificare»: nessun accesso ad Android. */
+/** Pure computation of «when to notify»: no access to Android. */
 object ReminderPlanner {
-    /** Quanto dopo l'ora una voce si può ancora notificare (il lavoro in background non è puntuale). */
+    /** How long after its time an entry can still be notified (background work is not punctual). */
     const val WINDOW_MIN = 20
 
     fun parse(text: String?): Plan? {
@@ -45,13 +45,13 @@ object ReminderPlanner {
         return Plan(date, out.sortedBy { it.minuteOfDay })
     }
 
-    /** La voce da notificare adesso: l'ora è passata da non più di WINDOW_MIN minuti e non è già stata mostrata. Dato di un altro giorno: nessuna. */
+    /** The entry to notify now: its time passed no more than WINDOW_MIN minutes ago and it has not been shown yet. Data of another day: none. */
     fun due(plan: Plan?, today: String, nowMinute: Int, lastShown: String?): PlanEntry? {
         if (plan == null || plan.date != today) return null
         return plan.entries.lastOrNull { nowMinute >= it.minuteOfDay && nowMinute - it.minuteOfDay <= WINDOW_MIN && "$today|${it.key}" != lastShown }
     }
 
-    /** Minuti fino alla prossima voce di oggi (> 0), o null se non ce ne sono (calendario vuoto, riposo, già fatto, ore passate). */
+    /** Minutes until today's next entry (> 0), or null if there are none (empty calendar, rest, already done, times past). */
     fun minutesUntilNext(plan: Plan?, today: String, nowMinute: Int): Int? {
         if (plan == null || plan.date != today) return null
         return plan.entries.firstOrNull { it.minuteOfDay > nowMinute }?.let { it.minuteOfDay - nowMinute }

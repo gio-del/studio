@@ -4,7 +4,7 @@ import java.net.URI
 
 enum class LinkTarget { WEBVIEW, EXTERNAL }
 
-/** Dentro la WebView solo le pagine dello stesso indirizzo (schema, host, porta); il resto va all'app di sistema. */
+/** Inside the WebView only pages of the same address (scheme, host, port); the rest goes to the system app. */
 object LinkPolicy {
     fun decide(base: String, link: String): LinkTarget {
         val a = parse(base) ?: return LinkTarget.EXTERNAL

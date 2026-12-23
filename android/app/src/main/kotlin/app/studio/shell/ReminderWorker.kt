@@ -22,8 +22,8 @@ import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 /**
- * Promemoria dello studio: lavoro WorkManager (nessuna sveglia esatta, nessun permesso speciale) che a ogni giro legge il dato
- * condiviso con il widget, mostra la voce di calendario di cui è l'ora e si riprogramma per la prossima (al massimo tra 30 minuti).
+ * Study reminder: WorkManager work (no exact alarm, no special permission) that at each run reads the data
+ * shared with the widget, shows the calendar entry whose time has come and reschedules for the next one (at most 30 minutes ahead).
  */
 class ReminderWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
     override fun doWork(): Result {
@@ -43,7 +43,7 @@ class ReminderWorker(context: Context, params: WorkerParameters) : Worker(contex
                 settings.lastReminder = "$today|${due.key}"
             }
         } catch (e: Exception) {
-            // mai far cadere l'app: si riprova al prossimo giro
+            // never crash the app: retried at the next run
         }
         schedule(app, ReminderPlanner.minutesUntilNext(
             ReminderPlanner.parse(WidgetStore(app).json),
@@ -60,13 +60,13 @@ class ReminderWorker(context: Context, params: WorkerParameters) : Worker(contex
         fun canNotify(context: Context): Boolean =
             Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
-        /** Attiva: programma il primo giro. Disattiva: toglie ogni lavoro. */
+        /** Enable: schedules the first run. Disable: removes all work. */
         fun setEnabled(context: Context, on: Boolean) {
             Settings(context).remindersOn = on
             if (on) schedule(context, 1, replace = false) else WorkManager.getInstance(context).cancelUniqueWork(WORK)
         }
 
-        /** All'apertura dell'app: se è acceso, il lavoro c'è (KEEP non sposta quello già in coda). */
+        /** When the app opens: if it is on, the work exists (KEEP does not move the one already queued). */
         fun ensureScheduled(context: Context) {
             if (Settings(context).remindersOn) schedule(context, 1, replace = false)
         }

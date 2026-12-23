@@ -12,7 +12,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - name: Piattaforma e build-tools
+      - name: Platform and build-tools
         run: |
           SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           [ -x "$SDKM" ] || SDKM="$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | head -n1)"
@@ -21,12 +21,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.10.2
-      - name: Test e APK di debug
+      - name: Tests and debug APK
         working-directory: android
         run: gradle --no-daemon --stacktrace testDebugUnitTest assembleDebug
   insets:
-    # Emulatore Android 15: la pagina sta fuori dalle barre di sistema, con gesti e con tre tasti;
-    # gli screenshot (chiaro e scuro) restano negli artefatti.
+    # Android 15 emulator: the page stays out of the system bars, with gestures and with three buttons;
+    # the screenshots (light and dark) are kept in the artifacts.
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
@@ -48,7 +48,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.10.2
-      - name: Emulatore API 35 e test
+      - name: API 35 emulator and tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35

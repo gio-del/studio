@@ -21,26 +21,26 @@ async function start(t, env = {}) {
   return { call, login, dir, base };
 }
 
-test('configurazione: serve password e cartella, ascolta in locale', () => {
+test('configuration: needs password and folder, listens locally', () => {
   assert.throws(() => readConfig({ STUDIO_DIR: '/x' }), /password/);
   assert.throws(() => readConfig({ AUTH_PASSWORD: 'x' }), /STUDIO_DIR/);
   assert.strictEqual(readConfig({ AUTH_PASSWORD: 'x', STUDIO_DIR: '/x' }).host, '127.0.0.1');
 });
 
-test('senza login niente dati; password sbagliata rifiutata', async (t) => {
+test('without login no data; wrong password rejected', async (t) => {
   const { call } = await start(t);
   for (const p of ['/api/overview', '/api/area/algoritmi', '/api/resources', '/api/progress', '/api/feedback', '/api/verifiche', '/api/lacune', '/api/stats']) assert.strictEqual((await call('GET', p)).status, 401, p);
   assert.strictEqual((await call('POST', '/api/segnala', { area: 'algoritmi', type: 'altro', text: 'x' })).status, 401);
   assert.strictEqual((await call('POST', '/api/login', { user: 'studio', password: 'no' })).status, 401);
 });
 
-test('troppi tentativi sbagliati: 429', async (t) => {
+test('too many wrong attempts: 429', async (t) => {
   const { call } = await start(t);
   for (let i = 0; i < 5; i++) await call('POST', '/api/login', { user: 'studio', password: 'no' });
   assert.strictEqual((await call('POST', '/api/login', { user: 'studio', password: 'segreto' })).status, 429);
 });
 
-test('pagina e intestazioni di sicurezza', async (t) => {
+test('page and security headers', async (t) => {
   const { call } = await start(t);
   const r = await call('GET', '/');
   assert.strictEqual(r.status, 200);
@@ -51,26 +51,26 @@ test('pagina e intestazioni di sicurezza', async (t) => {
   assert.strictEqual((await call('GET', '/lib/data.js')).status, 404);
 });
 
-test('panoramica e area: solo aree dal nome valido, link non sicuri senza url', async (t) => {
+test('overview and area: only areas with a valid name, unsafe links without url', async (t) => {
   const { call, login } = await start(t);
   const c = await login();
   const ov = await (await call('GET', '/api/overview', null, c)).json();
-  assert.deepStrictEqual(ov.areas.map((a) => a.area), ['algoritmi', 'sistemi'], 'un file senza una parte con passi (regole, appunti) non è un\'area');
+  assert.deepStrictEqual(ov.areas.map((a) => a.area), ['algoritmi', 'sistemi'], 'a file without a part with steps (rules, notes) is not an area');
   assert.strictEqual((await call('GET', '/api/area/settimana', null, c)).status, 404);
   assert.strictEqual((await call('GET', '/api/area/strana', null, c)).status, 404);
   assert.strictEqual((await (await call('GET', '/api/cerca?q=regole', null, c)).json()).passi.length, 0);
   assert.deepStrictEqual((await (await call('GET', '/api/stats', null, c)).json()).areas.map((a) => a.area), ['algoritmi', 'sistemi']);
   assert.deepStrictEqual(ov.verifyDue, [{ area: 'sistemi', title: 'Sistemi', part: 1, partTitle: 'Rete', verification: 'spiegare il percorso di un pacchetto <b>a voce</b>' }],
     'parte tutta fatta senza verifica fine: sistemi sì; algoritmi ha passi aperti e la sua verifica fine');
-  assert.deepStrictEqual(ov.focus.open.map((x) => x.minutes), [180, 60, 60, 30], 'passi aperti dell\'area di oggi con i minuti stimati');
+  assert.deepStrictEqual(ov.focus.open.map((x) => x.minutes), [180, 60, 60, 30], 'open steps of today\'s area with the estimated minutes');
   assert.strictEqual(ov.focus.open[3].text.startsWith('Verifica'), true);
-  assert.deepStrictEqual(ov.week, { minutes: 120, goalMinutes: 420 }, 'minuti della settimana in corso (lun 9 nov)');
+  assert.deepStrictEqual(ov.week, { minutes: 120, goalMinutes: 420 }, 'minutes of the current week (Mon 9 Nov)');
   assert.strictEqual(ov.streak, 1);
-  // il widget della serie: solo aggiunte, i campi esistenti restano (lun 9 nov: studio oggi, senza calendario nessun riposo)
+  // the streak widget: additions only, existing fields stay (Mon 9 Nov: study today, without a calendar no rest)
   assert.deepStrictEqual(ov.streakWeek.days.map((d) => `${d.date}:${d.state}:${d.today}`), ['2026-11-09:studio:true', ...['10', '11', '12', '13', '14', '15'].map((n) => `2026-11-${n}:vuoto:false`)]);
   assert.strictEqual(ov.streakWeek.todayDone, true);
-  assert.deepStrictEqual(Object.keys(ov), ['date', 'todayMinutes', 'week', 'weekPace', 'streak', 'streakWeek', 'lastSession', 'missedYesterday', 'todayPlan', 'nextSession', 'areas', 'verifyDue', 'focus', 'later', 'gapsTotal', 'firstGaps', 'schedeDaRileggere', 'dataAge', 'session', 'notices'], 'campi esistenti con lo stesso nome, più dataAge');
-  assert.deepStrictEqual(ov.lastSession, { date: '2026-11-09', area: 'sistemi', days: 0 }, 'riga più recente (a parità di data l\'ultima del file)');
+  assert.deepStrictEqual(Object.keys(ov), ['date', 'todayMinutes', 'week', 'weekPace', 'streak', 'streakWeek', 'lastSession', 'missedYesterday', 'todayPlan', 'nextSession', 'areas', 'verifyDue', 'focus', 'later', 'gapsTotal', 'firstGaps', 'schedeDaRileggere', 'dataAge', 'session', 'notices'], 'existing fields with the same name, plus dataAge');
+  assert.deepStrictEqual(ov.lastSession, { date: '2026-11-09', area: 'sistemi', days: 0 }, 'most recent line (with equal dates the last in the file)');
   const algo = ov.areas[0];
   assert.deepStrictEqual([algo.done, algo.total, algo.week, algo.next.text], [1, 5, 1, 'Array e stringhe']);
   const a = await (await call('GET', '/api/area/algoritmi', null, c)).json();
@@ -82,7 +82,7 @@ test('panoramica e area: solo aree dal nome valido, link non sicuri senza url', 
   assert.strictEqual((await call('GET', '/api/area/nonesiste', null, c)).status, 404);
 });
 
-test('risorse, progressi, feedback: link filtrati, righe strane come testo', async (t) => {
+test('resources, progress, feedback: links filtered, odd lines as text', async (t) => {
   const { call, login } = await start(t);
   const c = await login();
   const res = await (await call('GET', '/api/resources', null, c)).json();
@@ -95,7 +95,7 @@ test('risorse, progressi, feedback: link filtrati, righe strane come testo', asy
   assert.deepStrictEqual(fb.open, []);
 });
 
-test('statistiche: ore per settimana, per area, verifiche superate', async (t) => {
+test('statistics: hours per week, per area, tests passed', async (t) => {
   const { call, login } = await start(t);
   const c = await login();
   const st = await (await call('GET', '/api/stats', null, c)).json();
@@ -103,40 +103,40 @@ test('statistiche: ore per settimana, per area, verifiche superate', async (t) =
   assert.strictEqual(st.weeks.length, 8);
   assert.strictEqual(st.weeks[7].start, '2026-11-09');
   assert.strictEqual(st.weeks[7].minutes, 120);
-  assert.strictEqual(st.weeks[6].minutes, 45, 'la settimana scorsa: solo la riga con i minuti');
-  assert.strictEqual(st.days['2026-11-09'], 120, 'più righe dello stesso giorno si sommano');
+  assert.strictEqual(st.weeks[6].minutes, 45, 'last week: only the line with minutes');
+  assert.strictEqual(st.days['2026-11-09'], 120, 'several lines of the same day add up');
   assert.strictEqual(st.days['2026-11-02'], 45);
-  assert.strictEqual(st.days['2026-11-03'], undefined, 'senza minuti: vuoto');
-  assert.strictEqual(st.days['2026-09-01'], 60, 'dentro le 12 settimane');
-  assert.ok(Object.keys(st.days).every((d) => d <= st.today), 'niente futuro');
-  assert.strictEqual(st.weeks.reduce((n, w) => n + w.minutes, 0), 165, 'la riga di settembre è fuori dalle 8 settimane');
+  assert.strictEqual(st.days['2026-11-03'], undefined, 'without minutes: empty');
+  assert.strictEqual(st.days['2026-09-01'], 60, 'within the 12 weeks');
+  assert.ok(Object.keys(st.days).every((d) => d <= st.today), 'nothing in the future');
+  assert.strictEqual(st.weeks.reduce((n, w) => n + w.minutes, 0), 165, 'the September line is outside the 8 weeks');
   const algo = st.areas.find((a) => a.area === 'algoritmi');
   assert.strictEqual(algo.minutes, 195);
   assert.strictEqual(algo.weekMinutes, 90);
-  assert.deepStrictEqual([algo.verifiche, algo.superate], [2, 1], 'parziale non conta, superata sì');
+  assert.deepStrictEqual([algo.verifiche, algo.superate], [2, 1], 'parziale does not count, superata does');
   assert.strictEqual(algo.done, 1);
-  assert.deepStrictEqual(st.verifiche, [{ area: 'algoritmi', total: 2, passed: 1, lastDate: '2026-11-08', lastOutcome: 'superata' }], 'sistemi ha una sola verifica: non compare');
+  assert.deepStrictEqual(st.verifiche, [{ area: 'algoritmi', total: 2, passed: 1, lastDate: '2026-11-08', lastOutcome: 'superata' }], 'sistemi has a single test: not shown');
   assert.strictEqual(st.totals.minutes, 225);
   assert.deepStrictEqual(st.leetcode, [0, 0, 0, 0, 0, 0, 0, 0]);
 });
 
-test('statistiche: record di serie e settimana migliore', async (t) => {
-  const { call, login, dir } = await start(t); // oggi lun 2026-11-09
+test('statistics: streak record and best week', async (t) => {
+  const { call, login, dir } = await start(t); // today is Mon 2026-11-09
   const c = await login();
   const rec = async () => (await (await call('GET', '/api/stats', null, c)).json()).records;
   fs.writeFileSync(path.join(dir, 'calendario.md'), '- algoritmi | lun,mar,mer,gio,ven | 09:00 | 60\n');
   fs.writeFileSync(path.join(dir, 'progressi.md'), '- 2026-11-09 | algoritmi | a | ok | 30 min\n');
-  assert.strictEqual(await rec(), null, 'un solo giorno: niente record');
+  assert.strictEqual(await rec(), null, 'a single day: no record');
   fs.writeFileSync(path.join(dir, 'progressi.md'), [
     '- 2026-10-26 | algoritmi | a | ok | 30 min', '- 2026-10-27 | algoritmi | a | ok | 30 min', '- 2026-10-28 | algoritmi | a | ok | 30 min',
-    '- 2026-10-30 | algoritmi | a | ok | 200 min', '- 2026-11-02 | algoritmi | a | ok | 30 min', '- 2026-11-03 | algoritmi | a | ok | 30 min', // ven 30 ott -> lun 2 nov: il fine settimana è riposo; due serie da 3, vale la più recente
+    '- 2026-10-30 | algoritmi | a | ok | 200 min', '- 2026-11-02 | algoritmi | a | ok | 30 min', '- 2026-11-03 | algoritmi | a | ok | 30 min', // Fri 30 Oct -> Mon 2 Nov: the weekend is rest; two streaks of 3, the most recent counts
     '- 2026-11-31 | algoritmi | a | ok | 999 min', '- 2026-11-20 | algoritmi | a | ok | 999 min', '- 2026-11-05 | algoritmi | a | ok', ''].join('\n'));
   assert.deepStrictEqual(await rec(), { streak: { days: 3, from: '2026-10-30', to: '2026-11-03' }, bestWeek: { start: '2026-10-26', minutes: 290 } });
   const ov = await (await call('GET', '/api/overview', null, c)).json();
-  assert.ok(ov.streak <= (await rec()).streak.days, 'la serie corrente non supera il record');
+  assert.ok(ov.streak <= (await rec()).streak.days, 'the current streak does not exceed the record');
 });
 
-test('segnala: scrive una riga sola, la rilegge, rifiuta il resto', async (t) => {
+test('report: writes a single line, reads it back, rejects the rest', async (t) => {
   const { call, login, dir } = await start(t);
   const c = await login();
   const ok = await call('POST', '/api/segnala', { area: 'algoritmi', type: 'manca', text: 'serve la\nricorsione | davvero' }, c);
@@ -157,10 +157,10 @@ test('segnala: scrive una riga sola, la rilegge, rifiuta il resto', async (t) =>
   ];
   for (const b of bad) assert.strictEqual((await call('POST', '/api/segnala', b, c)).status, 400, JSON.stringify(b));
   assert.strictEqual((await call('POST', '/api/segnala', { area: 'algoritmi', type: 'altro', text: 'x'.repeat(5000) }, c)).status, 413);
-  assert.strictEqual(fs.readFileSync(path.join(dir, 'segnalazioni.md'), 'utf8'), file, 'le richieste rifiutate non scrivono');
+  assert.strictEqual(fs.readFileSync(path.join(dir, 'segnalazioni.md'), 'utf8'), file, 'rejected requests do not write');
 });
 
-test('segnalazioni in parallelo: nessuna riga persa, nessun altro file scritto', async (t) => {
+test('parallel reports: no line lost, no other file written', async (t) => {
   const { call, login, dir } = await start(t);
   const c = await login();
   const before = fs.readdirSync(dir).sort();
@@ -170,14 +170,14 @@ test('segnalazioni in parallelo: nessuna riga persa, nessun altro file scritto',
   assert.deepStrictEqual(fs.readdirSync(dir).sort(), [...before, 'segnalazioni.md'].sort());
 });
 
-test('verifiche e lacune: storico, lacune aperte dalla più vecchia, conteggio per area', async (t) => {
+test('tests and gaps: history, open gaps from the oldest, count per area', async (t) => {
   const { call, login } = await start(t);
   const ck = await login();
   const v = await (await call('GET', '/api/verifiche', null, ck)).json();
   assert.strictEqual(v.rows.length, 3);
   const l = await (await call('GET', '/api/lacune', null, ck)).json();
   assert.deepStrictEqual(l.gaps.map((g) => g.date), ['2026-11-05', '2026-11-08']);
-  assert.deepStrictEqual(l.gaps.map((g) => g.ageDays), [4, 1], 'età in giorni da oggi (9 nov)');
+  assert.deepStrictEqual(l.gaps.map((g) => g.ageDays), [4, 1], 'age in days from today (9 Nov)');
   assert.deepStrictEqual(l.perArea, { algoritmi: 2 });
   assert.deepStrictEqual(l.weak.map((w) => [w.area, w.total, w.open]), [['algoritmi', 3, 2]]);
   const o = await (await call('GET', '/api/overview', null, ck)).json();
@@ -186,7 +186,7 @@ test('verifiche e lacune: storico, lacune aperte dalla più vecchia, conteggio p
   assert.strictEqual((await call('POST', '/api/lacune', {}, ck)).status, 405);
 });
 
-test('senza verifiche.md le pagine rispondono vuote', async (t) => {
+test('without verifiche.md the pages answer empty', async (t) => {
   const { call, login, dir } = await start(t);
   fs.rmSync(path.join(dir, 'verifiche.md'));
   const ck = await login();
@@ -194,7 +194,7 @@ test('senza verifiche.md le pagine rispondono vuote', async (t) => {
   assert.deepStrictEqual((await (await call('GET', '/api/lacune', null, ck)).json()).gaps, []);
 });
 
-test('sessione del tutor: variabili facoltative, solo URL http(s)', async (t) => {
+test('tutor session: optional variables, only http(s) URLs', async (t) => {
   assert.strictEqual(readConfig({ AUTH_PASSWORD: 'x', STUDIO_DIR: '/x' }).sessionUrl, null);
   assert.strictEqual(readConfig({ AUTH_PASSWORD: 'x', STUDIO_DIR: '/x', STUDIO_SESSION_URL: 'javascript:alert(1)' }).sessionUrl, null);
   assert.strictEqual(readConfig({ AUTH_PASSWORD: 'x', STUDIO_DIR: '/x', STUDIO_SESSION_URL: 'https://example.com/s' }).sessionUrl, 'https://example.com/s');
@@ -203,7 +203,7 @@ test('sessione del tutor: variabili facoltative, solo URL http(s)', async (t) =>
   assert.deepStrictEqual(fb.session, { url: null, name: null });
 });
 
-test('indirizzo della sessione da STUDIO_SESSION_URL_FILE: riletto a ogni richiesta, altrimenti ripiego', async (t) => {
+test('session address from STUDIO_SESSION_URL_FILE: reread on every request, otherwise fallback', async (t) => {
   const dir = makeFixture();
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-url-'));
   const file = path.join(tmp, 'url');
@@ -225,73 +225,73 @@ test('indirizzo della sessione da STUDIO_SESSION_URL_FILE: riletto a ogni richie
     assert.deepStrictEqual(await fixed(), { url: url || 'https://example.com/fisso', name: 'tutor' }, what);
     assert.deepStrictEqual(await nameOnly(), { url, name: 'tutor' }, what);
   };
-  await check(null, 'file assente');
+  await check(null, 'missing file');
   for (const v of ['https://example.com/uno', 'https://example.com/due']) {
     fs.writeFileSync(file, `${v}\n`);
-    await check(v, 'indirizzo nuovo alla richiesta dopo');
+    await check(v, 'new address on the next request');
   }
   for (const bad of ['', '\n', 'http://example.com/s', 'javascript:alert(1)', 'https://example.com/s altro', 'https://example.com/s\naltro\n', ' https://example.com/s', `https://example.com/${'a'.repeat(3000)}`]) {
     fs.writeFileSync(file, bad);
     await check(null, JSON.stringify(bad.slice(0, 40)));
   }
   fs.rmSync(file); fs.mkdirSync(file);
-  await check(null, 'una cartella');
+  await check(null, 'a folder');
 });
 
-test('verifica finale: sparisce con la riga fine, o con passi ancora aperti', async (t) => {
+test('final test: disappears with the fine line, or with steps still open', async (t) => {
   const { call, login, dir } = await start(t);
   const c = await login();
   const due = async () => (await (await call('GET', '/api/overview', null, c)).json()).verifyDue.map((v) => `${v.area}:${v.part}`);
   assert.deepStrictEqual(await due(), ['sistemi:1']);
   fs.appendFileSync(path.join(dir, 'verifiche.md'), '\n## 2026-11-09 | Sistemi | Parte 1 | fine parte\nEsito: superata\n');
-  assert.deepStrictEqual(await due(), [], 'con la verifica fine (anche col titolo dell\'area) non compare');
+  assert.deepStrictEqual(await due(), [], 'with the final test (also with the area title) it does not appear');
 });
 
-test('oggi: area del calendario, altrimenti la più ferma; nomi leggibili; manifest e icone', async (t) => {
+test('today: calendar area, otherwise the most idle one; readable names; manifest and icons', async (t) => {
   const { call, login, dir } = await start(t);
   const c = await login();
   let ov = await (await call('GET', '/api/overview', null, c)).json();
   assert.strictEqual(ov.date, '2026-11-09');
-  assert.deepStrictEqual({ ...ov.focus, open: undefined }, { area: 'algoritmi', reason: 'suggerita', open: undefined }, 'senza calendario: l\'unica area con passi aperti');
+  assert.deepStrictEqual({ ...ov.focus, open: undefined }, { area: 'algoritmi', reason: 'suggerita', open: undefined }, 'without a calendar: the only area with open steps');
   assert.deepStrictEqual(ov.areas.map((a) => a.title), ['Algoritmi', 'Sistemi']);
   assert.strictEqual(ov.areas[0].last, '2026-11-09');
   assert.strictEqual(typeof ov.todayMinutes, 'number');
   assert.strictEqual(ov.gapsTotal, 2);
   assert.strictEqual(ov.firstGaps.length, 2);
-  // il 2026-11-09 è lunedì: vale la riga di lunedì; un'area senza passi aperti o sconosciuta non diventa «oggi»
+  // 2026-11-09 is a Monday: the Monday line counts; an area without open steps or unknown does not become «today»
   fs.writeFileSync(path.join(dir, 'calendario.md'), '# Calendario\n- sistemi | lun | 08:00 | 30\n- inventata | lun | 08:30 | 30\n- Algoritmi | lun,gio | 19:00 | 60\n- algoritmi | mar | 07:00 | 45\n<script>\n');
   ov = await (await call('GET', '/api/overview', null, c)).json();
   assert.deepStrictEqual({ ...ov.focus, open: undefined }, { area: 'algoritmi', reason: 'calendario', time: '19:00', minutes: 60, plannedToday: 120, doneToday: 120, open: undefined });
   assert.deepStrictEqual(ov.later, []);
-  // minuti di oggi contro quelli previsti: contano solo le righe di progressi.md di oggi, non le `fatto` in attesa
+  // today's minutes against the planned ones: only today's progressi.md lines count, not the pending `fatto`
   fs.writeFileSync(path.join(dir, 'progressi.md'), '- 2026-11-09 | algoritmi | Array | ok | 30 min\n- 2026-11-02 | algoritmi | vecchio | ok | 99 min\n');
   fs.writeFileSync(path.join(dir, 'segnalazioni.md'), '- 2026-11-09 12:05 | algoritmi | fatto | [passo: Parte 1, Settimana 1, Array] 40 min\n');
   ov = await (await call('GET', '/api/overview', null, c)).json();
   assert.strictEqual(ov.focus.plannedToday, 120);
   assert.strictEqual(ov.focus.doneToday, 30);
-  assert.strictEqual(ov.todayMinutes, 30, 'stessa somma di doneToday, senza le fatto in attesa');
-  assert.deepStrictEqual(ov.todayPlan, [{ area: 'sistemi', time: '08:00', minutes: 30 }, { area: 'algoritmi', time: '19:00', minutes: 60 }], 'voci di oggi in ordine d\'ora, area sconosciuta esclusa');
+  assert.strictEqual(ov.todayMinutes, 30, 'same sum as doneToday, without the pending fatto');
+  assert.deepStrictEqual(ov.todayPlan, [{ area: 'sistemi', time: '08:00', minutes: 30 }, { area: 'algoritmi', time: '19:00', minutes: 60 }], 'today\'s entries in time order, unknown area excluded');
   fs.writeFileSync(path.join(dir, 'progressi.md'), '- 2026-11-09 | algoritmi | Array | ok | 120 min\n');
   ov = await (await call('GET', '/api/overview', null, c)).json();
-  assert.deepStrictEqual(ov.todayPlan, [], 'Fatto per oggi: nessuna voce');
+  assert.deepStrictEqual(ov.todayPlan, [], 'Done for today: no entry');
   fs.writeFileSync(path.join(dir, 'progressi.md'), '- 2026-11-09 | algoritmi | Array | ok | 30 min\n- 2026-11-02 | algoritmi | vecchio | ok | 99 min\n');
   fs.writeFileSync(path.join(dir, 'calendario.md'), '- sistemi | mar | 08:00 | 30\n');
   ov = await (await call('GET', '/api/overview', null, c)).json();
-  assert.deepStrictEqual(ov.todayPlan, [], 'oggi è riposo');
-  assert.deepStrictEqual(ov.nextSession, { date: '2026-11-10', time: '08:00', area: 'Sistemi', minutes: 30 }, 'oggi è riposo: domani');
+  assert.deepStrictEqual(ov.todayPlan, [], 'today is rest');
+  assert.deepStrictEqual(ov.nextSession, { date: '2026-11-10', time: '08:00', area: 'Sistemi', minutes: 30 }, 'today is rest: tomorrow');
   fs.writeFileSync(path.join(dir, 'calendario.md'), '- sistemi | mar | 18:30 | 30\n- sconosciuta | mar | 07:00 | 30\n');
   ov = await (await call('GET', '/api/overview', null, c)).json();
-  assert.deepStrictEqual(ov.nextSession, { date: '2026-11-10', time: '18:30', area: 'Sistemi', minutes: 30 }, 'riposo: domani, nome leggibile, area ignota esclusa');
+  assert.deepStrictEqual(ov.nextSession, { date: '2026-11-10', time: '18:30', area: 'Sistemi', minutes: 30 }, 'rest: tomorrow, readable name, unknown area excluded');
   fs.writeFileSync(path.join(dir, 'calendario.md'), '- algoritmi | lun | 19:00 | 60\n- sistemi | mer | 08:00 | 30\n');
   ov = await (await call('GET', '/api/overview', null, c)).json();
-  assert.strictEqual(ov.nextSession, null, 'oggi c\'è ancora una voce non fatta');
+  assert.strictEqual(ov.nextSession, null, 'today there is still an entry not done');
   fs.writeFileSync(path.join(dir, 'progressi.md'), '- 2026-11-09 | algoritmi | Array | ok | 60 min\n');
   ov = await (await call('GET', '/api/overview', null, c)).json();
-  assert.deepStrictEqual(ov.nextSession, { date: '2026-11-11', time: '08:00', area: 'Sistemi', minutes: 30 }, 'Fatto per oggi: mai oggi');
+  assert.deepStrictEqual(ov.nextSession, { date: '2026-11-11', time: '08:00', area: 'Sistemi', minutes: 30 }, 'Done for today: never today');
   fs.rmSync(path.join(dir, 'calendario.md'));
   ov = await (await call('GET', '/api/overview', null, c)).json();
-  assert.deepStrictEqual(ov.todayPlan, [], 'senza calendario');
-  assert.strictEqual(ov.nextSession, null, 'senza calendario');
+  assert.deepStrictEqual(ov.todayPlan, [], 'without a calendar');
+  assert.strictEqual(ov.nextSession, null, 'without a calendar');
   const a = await (await call('GET', '/api/area/algoritmi', null, c)).json();
   assert.strictEqual(a.title, 'Algoritmi');
   assert.ok(a.resources.length > 0);
@@ -305,7 +305,7 @@ test('oggi: area del calendario, altrimenti la più ferma; nomi leggibili; manif
   assert.match((await call('GET', '/')).headers.get('content-security-policy'), /manifest-src 'self'/);
 });
 
-test('service worker: stessa origine, no-cache, CSP stretta, le API non finiscono mai in cache', async (t) => {
+test('service worker: same origin, no-cache, strict CSP, the API never ends up in the cache', async (t) => {
   const { call } = await start(t);
   const r = await call('GET', '/sw.js');
   assert.strictEqual(r.status, 200);
@@ -315,12 +315,12 @@ test('service worker: stessa origine, no-cache, CSP stretta, le API non finiscon
   assert.match(csp, /script-src 'self'/);
   assert.doesNotMatch(csp, /unsafe-inline|unsafe-eval/);
   const src = await r.text();
-  assert.match(src, /startsWith\('\/api\/'\)/, 'le richieste /api/ non passano dal worker');
+  assert.match(src, /startsWith\('\/api\/'\)/, '/api/ requests do not go through the worker');
   assert.doesNotMatch(src, /SHELL = \[[^\]]*\/api/);
   assert.match(await (await call('GET', '/app.js')).text(), /serviceWorker\.register\('\/sw\.js'\)/);
 });
 
-test('età delle segnalazioni aperte e dei fatto in attesa; data impossibile o futura', async (t) => {
+test('age of open reports and pending fatto; impossible or future date', async (t) => {
   const { call, login, dir } = await start(t);
   const c = await login();
   fs.writeFileSync(path.join(dir, 'segnalazioni.md'), [
@@ -333,12 +333,12 @@ test('età delle segnalazioni aperte e dei fatto in attesa; data impossibile o f
     'riga libera', ''].join('\n'));
   const fb = await (await call('GET', '/api/feedback', null, c)).json();
   assert.deepStrictEqual(fb.open.filter((r) => !r.raw).map((r) => r.ageDays), [8, 1, 0, 0, null, 7]);
-  assert.strictEqual(fb.open[6].ageDays, undefined, 'riga libera: nessuna età');
+  assert.strictEqual(fb.open[6].ageDays, undefined, 'free line: no age');
   const a = await (await call('GET', '/api/area/algoritmi', null, c)).json();
   assert.strictEqual(a.parts[0].weeks[0].steps[1].pendingAge, 7);
 });
 
-test('fatto: una riga con i minuti, mai doppia, minuti e passi non validi rifiutati, il passo risulta da verificare', async (t) => {
+test('fatto: one line with the minutes, never double, invalid minutes and steps rejected, the step shows as to be checked', async (t) => {
   const { call, login, dir } = await start(t);
   const c = await login();
   const step = { part: 1, week: 1, index: 1 };
@@ -346,7 +346,7 @@ test('fatto: una riga con i minuti, mai doppia, minuti e passi non validi rifiut
   assert.strictEqual(ok.status, 200);
   assert.strictEqual((await ok.json()).already, false);
   const again = await (await call('POST', '/api/fatto', { area: 'algoritmi', step, minutes: 50 }, c)).json();
-  assert.strictEqual(again.already, true, 'stesso passo ancora aperto: non scrive di nuovo');
+  assert.strictEqual(again.already, true, 'same step still open: does not write again');
   const file = fs.readFileSync(path.join(dir, 'segnalazioni.md'), 'utf8');
   assert.strictEqual(file.split('\n').filter(Boolean).length, 1);
   assert.strictEqual(file, '- 2026-11-09 12:05 | algoritmi | fatto | [passo: Parte 1, Settimana 1, Array e stringhe] 45 min\n');
@@ -356,26 +356,26 @@ test('fatto: una riga con i minuti, mai doppia, minuti e passi non validi rifiut
   const bad = [
     { area: 'algoritmi', step, minutes: 0 }, { area: 'algoritmi', step, minutes: 1000 }, { area: 'algoritmi', step, minutes: -5 },
     { area: 'algoritmi', step, minutes: 1.5 }, { area: 'algoritmi', step, minutes: '45' }, { area: 'algoritmi', step },
-    { area: 'algoritmi', step: { part: 1, week: 1, index: 0 }, minutes: 10 }, // già fatto
+    { area: 'algoritmi', step: { part: 1, week: 1, index: 0 }, minutes: 10 }, // already done
     { area: 'algoritmi', step: { part: 9, week: 9, index: 9 }, minutes: 10 }, { area: 'algoritmi', minutes: 10 },
     { area: 'nonesiste', step, minutes: 10 }, { area: '../x', step, minutes: 10 },
   ];
   for (const b of bad) assert.strictEqual((await call('POST', '/api/fatto', b, c)).status, 400, JSON.stringify(b));
-  assert.strictEqual(fs.readFileSync(path.join(dir, 'segnalazioni.md'), 'utf8'), file, 'le richieste rifiutate non scrivono');
-  assert.strictEqual((await call('POST', '/api/fatto', { area: 'algoritmi', step, minutes: 5 })).status, 401, 'serve il login');
+  assert.strictEqual(fs.readFileSync(path.join(dir, 'segnalazioni.md'), 'utf8'), file, 'rejected requests do not write');
+  assert.strictEqual((await call('POST', '/api/fatto', { area: 'algoritmi', step, minutes: 5 })).status, 401, 'login needed');
 });
 
-test('fatto: richieste in parallelo sullo stesso passo scrivono una riga; testo ostile del passo resta su una riga', async (t) => {
+test('fatto: parallel requests on the same step write one line; hostile step text stays on one line', async (t) => {
   const { call, login, dir } = await start(t);
   const c = await login();
-  const step = { part: 1, week: 1, index: 2 }; // «Passo <script>…» con testo ostile
+  const step = { part: 1, week: 1, index: 2 }; // «Passo <script>…» with hostile text
   await Promise.all(Array.from({ length: 8 }, () => call('POST', '/api/fatto', { area: 'algoritmi', step, minutes: 20 }, c)));
   const lines = fs.readFileSync(path.join(dir, 'segnalazioni.md'), 'utf8').split('\n').filter(Boolean);
   assert.strictEqual(lines.length, 1);
   assert.match(lines[0], /\| fatto \| \[passo: Parte 1, Settimana 1, Passo <script>alert\(1\)<\/script>\] 20 min$/);
 });
 
-test('annulla: toglie solo la riga fatto o ripassata, gone se non c\'è più, le altre righe identiche', async (t) => {
+test('undo: removes only the fatto or ripassata line, gone if it is no longer there, the other lines identical', async (t) => {
   const { call, login, dir } = await start(t);
   const c = await login();
   const f = path.join(dir, 'segnalazioni.md');
@@ -390,17 +390,17 @@ test('annulla: toglie solo la riga fatto o ripassata, gone se non c\'è più, le
   assert.deepStrictEqual(await r.json(), { ok: true });
   const r2 = await call('POST', '/api/annulla', { area: 'algoritmi', type: 'ripassata', text: g.text }, c);
   assert.deepStrictEqual(await r2.json(), { ok: true });
-  assert.strictEqual(fs.readFileSync(f, 'utf8'), altre, 'le altre righe restano identiche byte per byte');
+  assert.strictEqual(fs.readFileSync(f, 'utf8'), altre, 'the other lines stay identical byte for byte');
   assert.deepStrictEqual(await (await call('POST', '/api/annulla', { area: 'algoritmi', type: 'fatto', step }, c)).json(), { ok: true, gone: true });
   assert.deepStrictEqual(await (await call('POST', '/api/annulla', { area: 'algoritmi', type: 'ripassata', text: g.text }, c)).json(), { ok: true, gone: true });
   assert.strictEqual(fs.readFileSync(f, 'utf8'), altre);
-  // non tocca righe di altro tipo, anche se il testo coincide
+  // does not touch lines of another type, even if the text matches
   for (const type of ['manca', 'rifare', 'risorsa', 'altro']) assert.strictEqual((await call('POST', '/api/annulla', { area: 'algoritmi', type, step }, c)).status, 400);
   for (const b of [{ area: 'nonesiste', type: 'fatto', step }, { area: 'algoritmi', type: 'fatto' }, { area: 'algoritmi', type: 'fatto', step: { part: 9, week: 9, index: 9 } }, { area: 'algoritmi', type: 'ripassata' }, { area: 'algoritmi', type: 'ripassata', text: 5 }]) {
     assert.strictEqual((await call('POST', '/api/annulla', b, c)).status, 400, JSON.stringify(b));
   }
-  assert.strictEqual((await call('POST', '/api/annulla', { area: 'algoritmi', type: 'fatto', step })).status, 401, 'serve il login');
-  // dopo l'annulla si può rifare con minuti diversi; il passo non è più da verificare in mezzo
+  assert.strictEqual((await call('POST', '/api/annulla', { area: 'algoritmi', type: 'fatto', step })).status, 401, 'login needed');
+  // after the undo it can be redone with different minutes; in between the step is no longer to be checked
   await call('POST', '/api/fatto', { area: 'algoritmi', step, minutes: 45 }, c);
   await call('POST', '/api/annulla', { area: 'algoritmi', type: 'fatto', step }, c);
   assert.strictEqual((await (await call('GET', '/api/area/algoritmi', null, c)).json()).parts[0].weeks[0].steps[1].pending, undefined);
@@ -408,7 +408,7 @@ test('annulla: toglie solo la riga fatto o ripassata, gone se non c\'è più, le
   assert.match(fs.readFileSync(f, 'utf8'), /\| fatto \| \[passo: Parte 1, Settimana 1, Array e stringhe\] 20 min\n$/);
 });
 
-test('annulla: toglie una segnalazione manca/rifare/risorsa/altro, una sola riga, gone, altre righe intatte', async (t) => {
+test('undo: removes a manca/rifare/risorsa/altro report, a single line, gone, other lines intact', async (t) => {
   const { call, login, dir } = await start(t);
   const c = await login();
   const f = path.join(dir, 'segnalazioni.md');
@@ -419,16 +419,16 @@ test('annulla: toglie una segnalazione manca/rifare/risorsa/altro, una sola riga
   await call('POST', '/api/segnala', b, c);
   assert.strictEqual(fs.readFileSync(f, 'utf8').split('\n').filter((l) => /\| algoritmi \| manca \| refuso$/.test(l)).length, 2);
   assert.deepStrictEqual(await (await call('POST', '/api/annulla', b, c)).json(), { ok: true });
-  assert.strictEqual(fs.readFileSync(f, 'utf8').split('\n').filter((l) => /\| algoritmi \| manca \| refuso$/.test(l)).length, 1, 'una sola riga tolta');
+  assert.strictEqual(fs.readFileSync(f, 'utf8').split('\n').filter((l) => /\| algoritmi \| manca \| refuso$/.test(l)).length, 1, 'a single line removed');
   assert.deepStrictEqual(await (await call('POST', '/api/annulla', b, c)).json(), { ok: true });
-  assert.strictEqual(fs.readFileSync(f, 'utf8'), altre, 'altre righe e altra area intatte');
+  assert.strictEqual(fs.readFileSync(f, 'utf8'), altre, 'other lines and other area intact');
   assert.deepStrictEqual(await (await call('POST', '/api/annulla', b, c)).json(), { ok: true, gone: true });
   assert.deepStrictEqual(await (await call('POST', '/api/annulla', { ...b, type: 'altro' }, c)).json(), { ok: true, gone: true });
   assert.strictEqual(fs.readFileSync(f, 'utf8'), altre);
   for (const x of [{ ...b, area: 'nonesiste' }, { ...b, text: '' }, { ...b, text: 3 }, { area: 'algoritmi', type: 'boh', text: 'refuso' }]) assert.strictEqual((await call('POST', '/api/annulla', x, c)).status, 400, JSON.stringify(x));
 });
 
-test('annulla: in parallelo con le aggiunte non perde righe', async (t) => {
+test('undo: in parallel with additions loses no lines', async (t) => {
   const { call, login, dir } = await start(t);
   const c = await login();
   const step = { part: 1, week: 1, index: 1 };
@@ -441,7 +441,7 @@ test('annulla: in parallelo con le aggiunte non perde righe', async (t) => {
   assert.ok(lines.every((l) => /\| altro \|/.test(l)));
 });
 
-test('ripassata: solo lacune esistenti, una riga sola, la lacuna passa in attesa del tutor', async (t) => {
+test('ripassata: only existing gaps, a single line, the gap moves to waiting for the tutor', async (t) => {
   const { call, login, dir } = await start(t);
   const c = await login();
   const get = async (p) => (await call('GET', p, null, c)).json();
@@ -451,7 +451,7 @@ test('ripassata: solo lacune esistenti, una riga sola, la lacuna passa in attesa
   const ok = await call('POST', '/api/segnala', g, c);
   assert.strictEqual(ok.status, 200);
   assert.strictEqual((await ok.json()).already, false);
-  assert.strictEqual((await (await call('POST', '/api/segnala', g, c)).json()).already, true, 'secondo tocco: nessuna riga doppia');
+  assert.strictEqual((await (await call('POST', '/api/segnala', g, c)).json()).already, true, 'second tap: no double line');
   await Promise.all(Array.from({ length: 6 }, () => call('POST', '/api/segnala', g, c)));
   const file = fs.readFileSync(path.join(dir, 'segnalazioni.md'), 'utf8');
   assert.strictEqual(file, '- 2026-11-09 12:05 | algoritmi | ripassata | [lacuna: hash map e collisioni]\n');
@@ -464,14 +464,14 @@ test('ripassata: solo lacune esistenti, una riga sola, la lacuna passa in attesa
   assert.strictEqual(o.firstGaps.length, 1);
   assert.strictEqual((await get('/api/area/algoritmi')).gaps, 1);
   const bad = [
-    { area: 'algoritmi', type: 'ripassata', text: 'non esiste' }, { area: 'algoritmi', type: 'ripassata', text: 'notazione O grande' }, // chiusa
-    { area: 'sistemi', type: 'ripassata', text: 'ricorsione <script>alert(1)</script>' }, // lacuna di un'altra area
+    { area: 'algoritmi', type: 'ripassata', text: 'non esiste' }, { area: 'algoritmi', type: 'ripassata', text: 'notazione O grande' }, // closed
+    { area: 'sistemi', type: 'ripassata', text: 'ricorsione <script>alert(1)</script>' }, // gap of another area
     { area: 'algoritmi', type: 'ripassata' }, { area: 'algoritmi', type: 'ripassata', text: '' }, { area: 'algoritmi', type: 'ripassata', text: 5 },
     { area: 'nonesiste', type: 'ripassata', text: 'ricorsione' }, { type: 'ripassata', text: 'ricorsione' },
   ];
   for (const b of bad) assert.strictEqual((await call('POST', '/api/segnala', b, c)).status, 400, JSON.stringify(b));
-  assert.strictEqual(fs.readFileSync(path.join(dir, 'segnalazioni.md'), 'utf8'), file, 'le richieste rifiutate non scrivono');
-  // lacuna ostile: la riga resta su una sola riga
+  assert.strictEqual(fs.readFileSync(path.join(dir, 'segnalazioni.md'), 'utf8'), file, 'rejected requests do not write');
+  // hostile gap: the line stays on a single line
   const r = await call('POST', '/api/segnala', { area: 'algoritmi', type: 'ripassata', text: 'ricorsione <script>alert(1)</script>' }, c);
   assert.strictEqual(r.status, 200);
   const lines = fs.readFileSync(path.join(dir, 'segnalazioni.md'), 'utf8').split('\n').filter(Boolean);
@@ -479,24 +479,24 @@ test('ripassata: solo lacune esistenti, una riga sola, la lacuna passa in attesa
   assert.strictEqual((await get('/api/lacune')).gaps.length, 0);
 });
 
-test('leetcode: file assente, vuoto, campi strani; passi del programma; statistiche per settimana', async (t) => {
+test('leetcode: file missing, empty, odd fields; program steps; statistics per week', async (t) => {
   const { call, login, dir } = await start(t);
   const ck = await login();
   const get = async (p) => (await call('GET', p, null, ck)).json();
-  // assente
+  // missing
   let lc = await get('/api/leetcode');
   assert.deepStrictEqual(lc, { updated: null, solved: [], steps: [] });
   let st = await get('/api/stats');
   assert.strictEqual(st.weeks.length, 8);
-  assert.strictEqual(st.weeks[7].start, '2026-11-09', 'il 9 nov 2026 è lunedì');
+  assert.strictEqual(st.weeks[7].start, '2026-11-09', '9 Nov 2026 is a Monday');
   assert.deepStrictEqual(st.leetcode, [0, 0, 0, 0, 0, 0, 0, 0]);
-  // vuoto e non JSON
+  // empty and not JSON
   for (const body of ['', '   ', 'non json', '[]', 'null', '{"solved": 5}']) {
     fs.writeFileSync(path.join(dir, 'leetcode.json'), body);
     assert.deepStrictEqual((await get('/api/leetcode')).solved, [], JSON.stringify(body));
     assert.strictEqual((await call('GET', '/api/stats', null, ck)).status, 200);
   }
-  // campi strani: valide solo le voci giuste
+  // odd fields: only the right entries are valid
   const ok = (slug, date, extra = {}) => ({ slug, title: 'T ' + slug, difficulty: 'Easy', date, ...extra });
   fs.writeFileSync(path.join(dir, 'leetcode.json'), JSON.stringify({
     updated: 1794000000,
@@ -512,9 +512,9 @@ test('leetcode: file assente, vuoto, campi strani; passi del programma; statisti
   assert.strictEqual(lc.solved.find((e) => e.slug === 'no-title').title, 'no-title');
   assert.strictEqual(lc.solved.find((e) => e.slug === 'two-sum').url, 'https://leetcode.com/problems/two-sum/');
   st = await get('/api/stats');
-  // settimane da lunedì: 21 set … 9 nov; il 2025 resta fuori, la voce del 12 nov cade nella settimana in corso
+  // weeks from Monday: 21 Sep … 9 Nov; 2025 stays out, the 12 Nov entry falls in the current week
   assert.deepStrictEqual(st.leetcode, [0, 0, 0, 0, 2, 0, 1, 2]);
-  // passi del programma: fatti se `[x]` o se lo slug è in solved; righe senza slug valido saltate
+  // program steps: done if `[x]` or if the slug is in solved; lines without a valid slug skipped
   fs.writeFileSync(path.join(dir, 'programma', 'leetcode.md'), '# LeetCode\n\n## Parte 1: Base\n\n### Settimana 1\n- [ ] two-sum | Two Sum | Easy\n- [ ] valid-parentheses | Valid Parentheses | Easy\n- [x] merge-intervals | Merge Intervals | Medium\n- [ ] ../x | Cattivo | Hard\n- [ ] solo testo\n- [ ] median-of-two | Mediana | Impossibile\n');
   lc = await get('/api/leetcode');
   assert.deepStrictEqual(lc.steps.map((s) => [s.slug, s.done, s.difficulty]),
@@ -523,7 +523,7 @@ test('leetcode: file assente, vuoto, campi strani; passi del programma; statisti
   assert.strictEqual((await call('GET', '/api/leetcode')).status, 401);
 });
 
-test('note e schede accanto al passo, con link a Obsidian', async (t) => {
+test('notes and cards next to the step, with Obsidian links', async (t) => {
   const dir = makeFixture();
   const config = readConfig({ STUDIO_DIR: dir, AUTH_PASSWORD: 'segreto', PORT: '0', HS_OBSIDIAN_VAULT: 'Il mio vault' });
   const server = createServer({ config });
@@ -533,16 +533,16 @@ test('note e schede accanto al passo, con link a Obsidian', async (t) => {
   const cookie = (await fetch(`${base}/api/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ user: 'studio', password: 'segreto' }) })).headers.get('set-cookie').split(';')[0];
   const get = async () => (await (await fetch(`${base}/api/area/algoritmi`, { headers: { cookie } })).json()).parts[0].weeks[0].steps;
 
-  // cartelle assenti: nessun errore, nessun documento
+  // missing folders: no error, no document
   assert.deepStrictEqual((await get()).map((s) => s.docs), [[], [], []]);
-  // cartelle vuote
+  // empty folders
   fs.mkdirSync(path.join(dir, 'Note')); fs.mkdirSync(path.join(dir, 'Schede'));
   assert.deepStrictEqual((await get()).map((s) => s.docs), [[], [], []]);
 
   fs.writeFileSync(path.join(dir, 'Schede', '2026-11-06 algoritmi - Array e stringhe.md'), '# Array\nConcetti chiave: indici <b>x</b>\n[[Libro]]\n');
   fs.writeFileSync(path.join(dir, 'Schede', '2026-11-06 sistemi - Array e stringhe.md'), 'altra area');
   fs.writeFileSync(path.join(dir, 'Note', 'mie "note" <img> & più.md'), 'Appunti su Array e stringhe\nsecondo rigo');
-  fs.writeFileSync(path.join(dir, 'Note', 'altro.md'), 'niente di collegato');
+  fs.writeFileSync(path.join(dir, 'Note', 'altro.md'), 'nothing linked');
   const before = fs.readdirSync(path.join(dir, 'Note')).concat(fs.readdirSync(path.join(dir, 'Schede')));
   const docs = (await get())[1].docs;
   assert.deepStrictEqual(docs.map((d) => d.kind), ['Schede', 'Note']);
@@ -552,11 +552,11 @@ test('note e schede accanto al passo, con link a Obsidian', async (t) => {
   assert.strictEqual(docs[1].name, 'mie "note" <img> & più.md');
   assert.ok(docs[1].url.includes(encodeURIComponent('Studio/Note/mie "note" <img> & più.md')));
   assert.deepStrictEqual((await get())[0].docs, []);
-  // sola lettura: nessuna scrittura in Note/ e Schede/
+  // read-only: no writes in Note/ and Schede/
   assert.deepStrictEqual(fs.readdirSync(path.join(dir, 'Note')).concat(fs.readdirSync(path.join(dir, 'Schede'))), before);
 });
 
-test('senza HS_OBSIDIAN_VAULT il link non compare', async (t) => {
+test('without HS_OBSIDIAN_VAULT the link does not appear', async (t) => {
   const dir = makeFixture();
   fs.mkdirSync(path.join(dir, 'Note'));
   fs.writeFileSync(path.join(dir, 'Note', 'a.md'), 'Hash map');
@@ -573,7 +573,7 @@ test('senza HS_OBSIDIAN_VAULT il link non compare', async (t) => {
   assert.strictEqual(d[0].url, null);
 });
 
-test('calendario: la settimana con voci e minuti fatti, vuota se manca il file', async (t) => {
+test('calendar: the week with entries and minutes done, empty if the file is missing', async (t) => {
   const { call, login, dir } = await start(t);
   assert.strictEqual((await call('GET', '/api/calendario')).status, 401);
   const c = await login();
@@ -599,7 +599,7 @@ test('calendario: la settimana con voci e minuti fatti, vuota se manca il file',
   assert.strictEqual((await call('GET', '/api/calendario', null, c)).status, 200);
 });
 
-test('calendario: sfoglia le settimane con w, 400 se non valido, file mancante', async (t) => {
+test('calendar: browses the weeks with w, 400 if invalid, missing file', async (t) => {
   const { call, login, dir } = await start(t);
   const c = await login();
   const get = (w) => call('GET', `/api/calendario?w=${w}`, null, c);
@@ -620,7 +620,7 @@ test('calendario: sfoglia le settimane con w, 400 se non valido, file mancante',
   assert.deepStrictEqual([m.weekDone, m.weekPlanned], [50, 0]);
 });
 
-test('obiettivi: testo presente, file mancante, HTML ostile', async (t) => {
+test('goals: text present, file missing, hostile HTML', async (t) => {
   const { call, login, dir } = await start(t);
   assert.strictEqual((await call('GET', '/api/obiettivi')).status, 401);
   const c = await login();
@@ -633,10 +633,10 @@ test('obiettivi: testo presente, file mancante, HTML ostile', async (t) => {
   assert.ok(r.blocks.length >= 2);
   const urls = r.blocks.flatMap((b) => b.parts.map((x) => x.url).filter(Boolean));
   assert.deepStrictEqual(urls, ['https://example.com/a']);
-  assert.ok(r.blocks.some((b) => b.parts.some((x) => x.text.includes('<img'))), 'l\'HTML resta testo');
+  assert.ok(r.blocks.some((b) => b.parts.some((x) => x.text.includes('<img'))), 'the HTML stays text');
 });
 
-test('riassunto della settimana scorsa: solo numeri e aree valide', async (t) => {
+test('summary of last week: only numbers and valid areas', async (t) => {
   const { call, login, dir } = await start(t);
   const bin = path.join(__dirname, '..', 'bin', 'riassunto.js');
   const { execFileSync, spawnSync } = require('node:child_process');
@@ -645,7 +645,7 @@ test('riassunto della settimana scorsa: solo numeri e aree valide', async (t) =>
   assert.deepStrictEqual(r0, { week: '2026-11-02', goalMinutes: 420, minutes: 45, sessions: 2, partsClosed: 1, pendingMinutes: 0, gapsOpen: 2, areas: [{ area: 'algoritmi', minutes: 45 }] });
   assert.strictEqual(JSON.parse(execFileSync(process.execPath, [bin], { env: { ...process.env, STUDIO_DIR: dir } })).week.length, 10);
 
-  // dati sporchi: area non valida con minuti, nome in maiuscolo, durata nel passo, data impossibile, più di cinque aree
+  // dirty data: invalid area with minutes, upper-case name, duration in the step, impossible date, more than five areas
   for (const n of ['a1', 'a2', 'a3', 'a4']) fs.writeFileSync(path.join(dir, 'programma', n + '.md'), '# ' + n + '\n## Parte 1\n### Settimana 1\n- [ ] x\n');
   fs.appendFileSync(path.join(dir, 'progressi.md'), [
     '- 2026-11-04 | Algoritmi | Maiuscolo | ok | nessuna | 10 min', '- 2026-11-05 | constructor | x | ok | 20 min',
@@ -660,7 +660,7 @@ test('riassunto della settimana scorsa: solo numeri e aree valide', async (t) =>
     areas: [{ area: 'algoritmi', minutes: 55 }, { area: 'sistemi', minutes: 45 }, { area: 'a4', minutes: 35 }, { area: 'a3', minutes: 25 }, { area: 'a2', minutes: 15 }] });
   assert.strictEqual((await call('GET', '/api/stats', null, await login())).status, 200);
 
-  // senza cartella o senza progressi.md: esito diverso da zero, niente riassunto di zeri
+  // without the folder or progressi.md: non-zero exit, no summary of zeros
   const run = (env) => spawnSync(process.execPath, [bin], { env, encoding: 'utf8' });
   assert.strictEqual(run({ PATH: process.env.PATH }).status, 2);
   assert.strictEqual(run({ PATH: process.env.PATH, STUDIO_DIR: path.join(dir, 'manca') }).status, 1);
@@ -670,26 +670,26 @@ test('riassunto della settimana scorsa: solo numeri e aree valide', async (t) =>
   assert.strictEqual(miss.stdout, '');
 });
 
-test('statistiche: previsione di fine area dal ritmo delle ultime 4 settimane', async (t) => {
+test('statistics: forecast of the area end from the pace of the last 4 weeks', async (t) => {
   const { call, login, dir } = await start(t);
   const c = await login();
   fs.writeFileSync(path.join(dir, 'programma', 'algoritmi.md'), '## Parte 1: A\n### Settimana 1\n- [x] fatto (risorsa: [R](https://e.com), 5 h)\n- [ ] uno (risorsa: [R](https://e.com), 1 h)\n- [ ] due (risorsa: Libro, 1h30)\n- [ ] tre\n');
   fs.writeFileSync(path.join(dir, 'programma', 'sistemi.md'), '## Parte 1: A\n### Settimana 1\n- [ ] uno (risorsa: Libro, 30 min)\n');
   fs.writeFileSync(path.join(dir, 'programma', 'strana.md'), '## Parte 1: A\n### Settimana 1\n- [x] fatto\n');
-  // data fissa dei test: 2026-11-12, settimana in corso dal 9 nov; ultime 4 settimane dal 19 ott
+  // fixed test date: 2026-11-12, current week from 9 Nov; last 4 weeks from 19 Oct
   fs.writeFileSync(path.join(dir, 'progressi.md'), '- 2026-11-10 | algoritmi | a | ok | 60 min\n- 2026-11-03 | algoritmi | a | ok | 60 min\n- 2026-10-20 | algoritmi | a | ok | 40 min\n- 2026-10-12 | algoritmi | a | ok | 500 min\n- 2026-10-12 | sistemi | a | ok | 500 min\n');
   const st = await (await call('GET', '/api/stats', null, c)).json();
   const algo = st.areas.find((a) => a.area === 'algoritmi');
-  assert.strictEqual(algo.minutesLeft, 60 + 90 + 30, 'passo senza stima: 30 minuti nominali');
+  assert.strictEqual(algo.minutesLeft, 60 + 90 + 30, 'step without estimate: 30 nominal minutes');
   assert.strictEqual(algo.paceWeek, 40, '(60+60+40+0)/4');
-  assert.strictEqual(algo.weeksLeft, 5, '180 / 40 per eccesso');
+  assert.strictEqual(algo.weeksLeft, 5, '180 / 40 rounded up');
   const sis = st.areas.find((a) => a.area === 'sistemi');
-  assert.deepStrictEqual([sis.minutesLeft, sis.paceWeek, sis.weeksLeft], [30, 0, null], 'ritmo 0: nessuna stima');
+  assert.deepStrictEqual([sis.minutesLeft, sis.paceWeek, sis.weeksLeft], [30, 0, null], 'pace 0: no estimate');
   const done = st.areas.find((a) => a.area === 'strana');
   assert.strictEqual(done.minutesLeft, 0);
 });
 
-test('ricerca: gruppi, accenti, minimo e massimo, sola lettura', async (t) => {
+test('search: groups, accents, minimum and maximum, read-only', async (t) => {
   const { call, login, dir } = await start(t);
   assert.strictEqual((await call('GET', '/api/cerca?q=hash')).status, 401);
   const cookie = await login();
@@ -710,7 +710,7 @@ test('ricerca: gruppi, accenti, minimo e massimo, sola lettura', async (t) => {
   assert.deepStrictEqual(r.schede.map((n) => n.name), ['2026-11-06 algoritmi - Hash map.md']);
   assert.strictEqual(r.note[0].title, 'Città <b>x</b>');
   assert.deepStrictEqual(r.sessioni, []);
-  assert.deepStrictEqual(r.verifiche.map((v) => [v.date, v.area, v.part, v.label, v.text]), [['2026-11-08', 'algoritmi', 'Parte 1', 'Lacuna', 'hash map e collisioni']]);
+  assert.deepStrictEqual(r.verifiche.map((v) => [v.date, v.area, v.part, v.label, v.text]), [['2026-11-08', 'algoritmi', 'Parte 1', 'Gap', 'hash map e collisioni']]);
   fs.appendFileSync(path.join(dir, 'progressi.md'), '- 2026-11-12 | algoritmi | Hash map: collisioni | ok | nessuna | 30 min\n- 2026-11-13 | algoritmi | Hash map <b>x</b> | 6/10\nriga raw hash map\n');
   const s2 = await (await get('hash map')).json();
   assert.deepStrictEqual(s2.sessioni.map((x) => [x.date, x.area, x.step, x.outcome]), [['2026-11-13', 'algoritmi', 'Hash map <b>x</b>', '6/10'], ['2026-11-12', 'algoritmi', 'Hash map: collisioni', 'ok']]);
@@ -721,14 +721,14 @@ test('ricerca: gruppi, accenti, minimo e massimo, sola lettura', async (t) => {
   assert.deepStrictEqual((await (await get('citta')).json()).note.map((n) => n.name), ['Città.md']);
   const none = await (await get('zzzzqq')).json();
   assert.deepStrictEqual(none, { passi: [], lacune: [], note: [], schede: [], sessioni: [], verifiche: [] });
-  // lacuna chiusa non compare; massimo 30 per gruppo
+  // closed gap does not appear; at most 30 per group
   assert.deepStrictEqual((await (await get('notazione')).json()).lacune, []);
   for (let i = 0; i < 40; i++) fs.writeFileSync(path.join(dir, 'Note', `n${i}.md`), 'parola comune');
   assert.strictEqual((await (await get('comune')).json()).note.length, 30);
   assert.deepStrictEqual([fs.readdirSync(path.join(dir, 'Schede')), fs.readFileSync(path.join(dir, 'verifiche.md'), 'utf8')], [before[1], before[2]]);
 });
 
-test('server.js: nessun percorso /api/… dichiarato due volte in api()', () => {
+test('server.js: no /api/… path declared twice in api()', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
   const seen = new Map();
   for (const m of src.matchAll(/(?:req\.method === '(\w+)' && )?p === '(\/api\/[^']*)'/g)) {
@@ -739,7 +739,7 @@ test('server.js: nessun percorso /api/… dichiarato due volte in api()', () => 
   assert.deepStrictEqual(dup, []);
 });
 
-test('area: una riga di obiettivo, il resto a parte; prossimo passo dopo quelli da verificare; nota del passo', async (t) => {
+test('area: one goal line, the rest apart; next step after those to be checked; step note', async (t) => {
   const dir = makeFixture();
   const config = readConfig({ STUDIO_DIR: dir, AUTH_PASSWORD: 'segreto', PORT: '0', HS_OBSIDIAN_VAULT: 'Il mio vault' });
   const server = createServer({ config, now: () => new Date(2026, 10, 9, 12, 5).getTime() });
@@ -756,7 +756,7 @@ test('area: una riga di obiettivo, il resto a parte; prossimo passo dopo quelli 
   assert.deepStrictEqual([sis.next, sis.done, sis.total, sis.pending, sis.minutesLeft], [null, 1, 1, 0, 0]);
 
   let a = await get('/api/area/algoritmi');
-  assert.match(a.intro, /^Obiettivo: imparare gli algoritmi.*problemi da colloquio\.$/, 'intera, senza tagli');
+  assert.match(a.intro, /^Obiettivo: imparare gli algoritmi.*problemi da colloquio\.$/, 'whole, without cuts');
   assert.deepStrictEqual(a.introMore, []);
   assert.strictEqual(a.minutesLeft, 180 + 60 + 60 + 30);
   assert.deepStrictEqual([a.next.part, a.next.week, a.next.index], [1, 1, 1]);
@@ -766,37 +766,37 @@ test('area: una riga di obiettivo, il resto a parte; prossimo passo dopo quelli 
     newUrl: 'obsidian://new?vault=Il%20mio%20vault&file=Studio%2FNote%2Falgoritmi%2FArray%20e%20stringhe&content=' + encodeURIComponent('# Array e stringhe\n\n## Cosa ho capito\n\n## Dubbi\n\n## Da rivedere\n') });
   const evil = a.parts[0].weeks[0].steps[2].note.path;
   assert.doesNotMatch(evil.slice('Studio/Note/algoritmi/'.length, -3), /[\\/:*?"<>|#^[\]]/);
-  assert.deepStrictEqual((await get('/api/overview')).areas[0].next.note, note, 'la nota del passo di oggi arriva anche a «Oggi»');
+  assert.deepStrictEqual((await get('/api/overview')).areas[0].next.note, note, 'the note of today\'s step reaches «Today» too');
 
-  // la nota c'è (scritta dall'owner in Obsidian): si apre, non si ricrea; non compare due volte tra i documenti del passo
+  // the note exists (written by the owner in Obsidian): it opens, it is not recreated; it does not appear twice among the step's documents
   fs.mkdirSync(path.join(dir, 'Note', 'algoritmi'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'Note', 'algoritmi', 'Array e stringhe.md'), '# Array e stringhe\n\n## Cosa ho capito\nindici\n');
   fs.writeFileSync(path.join(dir, 'Note', 'algoritmi', 'Altra.md'), 'cita Array e stringhe qui');
   a = await get('/api/area/algoritmi');
   assert.strictEqual(a.parts[0].weeks[0].steps[1].note.exists, true);
   assert.deepStrictEqual(a.parts[0].weeks[0].steps[1].docs.map((d) => d.name), ['algoritmi/Altra.md']);
-  assert.strictEqual((await get('/api/cerca?q=indici')).note.length, 1, 'le note dei passi si trovano con Cerca');
-  assert.deepStrictEqual(fs.readdirSync(path.join(dir, 'Note', 'algoritmi')).sort(), ['Altra.md', 'Array e stringhe.md'], 'l\'app non scrive in Note/');
+  assert.strictEqual((await get('/api/cerca?q=indici')).note.length, 1, 'step notes are found with Search');
+  assert.deepStrictEqual(fs.readdirSync(path.join(dir, 'Note', 'algoritmi')).sort(), ['Altra.md', 'Array e stringhe.md'], 'the app does not write in Note/');
 
-  // dopo «Fatto» il prossimo passo è quello dopo; il passo segnato resta da verificare
+  // after «Done» the next step is the following one; the marked step stays to be checked
   assert.strictEqual((await post('/api/fatto', { area: 'algoritmi', step: { part: 1, week: 1, index: 1 }, minutes: 45 })).status, 200);
   a = await get('/api/area/algoritmi');
   assert.deepStrictEqual([a.next.index, a.pending, a.done], [2, 1, 1]);
   assert.strictEqual(a.parts[0].weeks[0].steps[1].pending, 45);
   assert.strictEqual((await get('/api/overview')).areas[0].next.index, 2);
-  // tutti i passi segnati: nessun prossimo passo, ma l'area non risulta completata
+  // all steps marked: no next step, but the area does not count as completed
   for (const [week, index] of [[1, 2], [2, 0], [2, 1]]) assert.strictEqual((await post('/api/fatto', { area: 'algoritmi', step: { part: 1, week, index }, minutes: 10 })).status, 200);
   a = await get('/api/area/algoritmi');
   assert.deepStrictEqual([a.next, a.pending, a.done, a.total], [null, 4, 1, 5]);
 });
 
-test('senza il nome del vault la nota ha solo il percorso', async (t) => {
+test('without the vault name the note has only the path', async (t) => {
   const { call, login } = await start(t);
   const a = await (await call('GET', '/api/area/algoritmi', null, await login())).json();
   assert.deepStrictEqual(a.parts[0].weeks[0].steps[1].note, { path: 'Studio/Note/algoritmi/Array e stringhe.md', exists: false, openUrl: null, newUrl: null });
 });
 
-test('STUDIO_GOAL_HOURS: Oggi, Statistiche e riassunto usano il valore; non valido = 420', async (t) => {
+test('STUDIO_GOAL_HOURS: Today, Statistics and summary use the value; invalid = 420', async (t) => {
   for (const [v, want] of [['5', 300], ['abc', 420], ['99', 420], [undefined, 420]]) {
     const dir = makeFixture();
     const env = { STUDIO_DIR: dir, AUTH_PASSWORD: 'segreto', PORT: '0' };
@@ -808,10 +808,10 @@ test('STUDIO_GOAL_HOURS: Oggi, Statistiche e riassunto usano il valore; non vali
     assert.strictEqual((await data.riassunto()).goalMinutes, want);
   }
   const src = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
-  assert.ok(!/7 ore|7 h\b/.test(src), 'nessun «7 ore» fisso nell\'interfaccia');
+  assert.ok(!/7 ore|7 h\b/.test(src), 'no fixed «7 hours» in the interface');
 });
 
-test('overview: schede da rileggere dai nomi file, sola lettura', async (t) => {
+test('overview: cards to reread from the file names, read-only', async (t) => {
   const dir = makeFixture();
   const server = createServer({ config: readConfig({ STUDIO_DIR: dir, AUTH_PASSWORD: 'segreto', PORT: '0', HS_OBSIDIAN_VAULT: 'V' }), now: () => new Date(2026, 10, 9, 12, 5).getTime() });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
@@ -819,7 +819,7 @@ test('overview: schede da rileggere dai nomi file, sola lettura', async (t) => {
   const base = `http://127.0.0.1:${server.address().port}`;
   const cookie = (await fetch(`${base}/api/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ user: 'studio', password: 'segreto' }) })).headers.get('set-cookie').split(';')[0];
   const ov = async () => (await (await fetch(`${base}/api/overview`, { headers: { cookie } })).json()).schedeDaRileggere;
-  assert.deepStrictEqual(await ov(), []); // senza Schede/
+  assert.deepStrictEqual(await ov(), []); // without Schede/
   fs.mkdirSync(path.join(dir, 'Schede'));
   assert.deepStrictEqual(await ov(), []);
   for (const [d, n] of [['2026-11-08', 'uno'], ['2026-11-06', 'tre'], ['2026-11-01', 'otto'], ['2026-10-10', 'trenta'], ['2026-11-09', 'oggi']]) fs.writeFileSync(path.join(dir, 'Schede', `${d} algoritmi - ${n}.md`), `# Scheda <b>${n}</b>\ntesto`);
@@ -831,27 +831,27 @@ test('overview: schede da rileggere dai nomi file, sola lettura', async (t) => {
   assert.deepStrictEqual(fs.readdirSync(path.join(dir, 'Schede')).sort(), before);
 });
 
-test('oggi: ieri non studiato (missedYesterday), sola lettura', async (t) => {
+test('today: yesterday not studied (missedYesterday), read-only', async (t) => {
   const { call, login, dir } = await start(t);
   const c = await login();
   const get = async () => (await (await call('GET', '/api/overview', null, c)).json()).missedYesterday;
-  assert.strictEqual(await get(), null, 'senza calendario');
-  // il 2026-11-09 è lunedì: ieri è domenica (2026-11-08)
+  assert.strictEqual(await get(), null, 'without a calendar');
+  // 2026-11-09 is a Monday: yesterday is Sunday (2026-11-08)
   fs.writeFileSync(path.join(dir, 'calendario.md'), '- Algoritmi | dom | 19:00 | 45\n- sistemi | lun | 08:00 | 30\n');
   fs.writeFileSync(path.join(dir, 'progressi.md'), '- 2026-11-07 | algoritmi | Array | ok | 45 min\n');
   fs.writeFileSync(path.join(dir, 'segnalazioni.md'), '');
   assert.deepStrictEqual(await get(), { area: 'algoritmi', minutes: 45 });
   fs.writeFileSync(path.join(dir, 'segnalazioni.md'), '- 2026-11-08 20:00 | algoritmi | fatto | [passo: Parte 1, Settimana 1, Array] 40 min\n');
-  assert.strictEqual(await get(), null, 'la riga fatto in attesa conta');
+  assert.strictEqual(await get(), null, 'the pending fatto line counts');
   fs.writeFileSync(path.join(dir, 'segnalazioni.md'), '');
   fs.writeFileSync(path.join(dir, 'progressi.md'), '- 2026-11-08 | algoritmi | Array | ok | 20 min\n');
-  assert.strictEqual(await get(), null, 'studio registrato per quell\'area');
+  assert.strictEqual(await get(), null, 'study recorded for that area');
   fs.writeFileSync(path.join(dir, 'progressi.md'), '');
   fs.writeFileSync(path.join(dir, 'calendario.md'), '- Algoritmi | sab | 19:00 | 45\n');
-  assert.strictEqual(await get(), null, 'ieri di riposo');
+  assert.strictEqual(await get(), null, 'rest yesterday');
 });
 
-test('statistiche: tempo reale contro stimato per area', async (t) => {
+test('statistics: actual against estimated time per area', async (t) => {
   const { call, login, dir } = await start(t);
   const c = await login();
   fs.writeFileSync(path.join(dir, 'programma', 'algoritmi.md'), '## Parte 1: A\n### Settimana 1\n- [ ] lungo (risorsa: Libro, 1 h)\n- [ ] corto (risorsa: Libro, 60 min)\n- [ ] senza stima\n- [ ] giusto (risorsa: Libro, 30 min)\n');
@@ -864,7 +864,7 @@ test('statistiche: tempo reale contro stimato per area', async (t) => {
   assert.deepStrictEqual([sis.compared, sis.ratio], [0, null]);
 });
 
-test('ultima sessione: date impossibili, future e righe libere ignorate; senza righe null', async (t) => {
+test('last session: impossible and future dates and free lines ignored; without lines null', async (t) => {
   const { call, login, dir } = await start(t);
   const c = await login();
   const ov = async () => (await call('GET', '/api/overview', null, c)).json();
@@ -876,25 +876,25 @@ test('ultima sessione: date impossibili, future e righe libere ignorate; senza r
   assert.strictEqual((await ov()).lastSession, null);
 });
 
-test('GET /api/schede: elenco dalla più recente, area leggibile, sola lettura', async (t) => {
+test('GET /api/schede: list from the most recent, readable area, read-only', async (t) => {
   const { call, login, dir } = await start(t);
   const c = await login();
   const get = async () => (await call('GET', '/api/schede', null, c)).json();
-  assert.deepStrictEqual((await get()).schede, [], 'senza Schede/');
+  assert.deepStrictEqual((await get()).schede, [], 'without Schede/');
   fs.mkdirSync(path.join(dir, 'Schede'));
-  assert.deepStrictEqual((await get()).schede, [], 'cartella vuota');
+  assert.deepStrictEqual((await get()).schede, [], 'empty folder');
   for (const [d, a, n] of [['2026-11-01', 'algoritmi', 'uno'], ['2026-11-08', 'Sistemi', 'due'], ['2026-11-05', 'Altro tema', 'tre']]) fs.writeFileSync(path.join(dir, 'Schede', `${d} ${a} - ${n}.md`), `# Scheda <b>${n}</b>\ntesto ${n}`);
   fs.writeFileSync(path.join(dir, 'Schede', 'senza data.md'), 'x');
   const before = fs.readdirSync(path.join(dir, 'Schede')).sort();
   const { schede } = await get();
   assert.deepStrictEqual(schede.map((s) => [s.date, s.step, s.title, s.preview]), [['2026-11-08', 'due', 'Scheda <b>due</b>', 'testo due'], ['2026-11-05', 'tre', 'Scheda <b>tre</b>', 'testo tre'], ['2026-11-01', 'uno', 'Scheda <b>uno</b>', 'testo uno']]);
   assert.strictEqual(schede[1].area, 'Altro tema');
-  assert.strictEqual(schede[0].url, null, 'senza vault nessun collegamento');
+  assert.strictEqual(schede[0].url, null, 'without vault no link');
   assert.deepStrictEqual(fs.readdirSync(path.join(dir, 'Schede')).sort(), before);
   assert.strictEqual((await call('GET', '/api/schede', null, null)).status, 401);
 });
 
-test('GET /api/schede/<nome>: testo intero sicuro, 404 fuori da Schede/, oltre 1 MB non letto', async (t) => {
+test('GET /api/schede/<name>: whole text safe, 404 outside Schede/, over 1 MB not read', async (t) => {
   const { call, login, dir } = await start(t);
   const c = await login();
   const get = (n) => call('GET', `/api/schede/${n}`, null, c);
@@ -907,10 +907,10 @@ test('GET /api/schede/<nome>: testo intero sicuro, 404 fuori da Schede/, oltre 1
   const j = await r.json();
   assert.deepStrictEqual([j.name, j.date, j.step, j.title], ['2026-11-08 Sistemi - due.md', '2026-11-08', 'due', 'Scheda <b>due</b>']);
   const all = JSON.stringify(j.blocks);
-  assert.ok(all.includes('[[altra]]') && all.includes('<script>'), 'testo semplice');
-  assert.ok(!all.includes('javascript:alert') || !j.blocks.some((b) => b.parts.some((x) => x.url && x.url.startsWith('javascript'))), 'nessun link javascript');
+  assert.ok(all.includes('[[altra]]') && all.includes('<script>'), 'plain text');
+  assert.ok(!all.includes('javascript:alert') || !j.blocks.some((b) => b.parts.some((x) => x.url && x.url.startsWith('javascript'))), 'no javascript: link');
   assert.ok(j.blocks.some((b) => b.parts.some((x) => x.url === 'https://a.it/x')));
-  assert.deepStrictEqual(j.questions, [], 'senza sezione Domande nessuna domanda');
+  assert.deepStrictEqual(j.questions, [], 'without a Domande section no question');
   fs.writeFileSync(path.join(dir, 'Schede', '2026-11-07 Sistemi - tre.md'), '# T\ntesto\n## Domande di ripasso\n- Perché <b>x</b>?\n- Come y?\n');
   const q = await (await get(encodeURIComponent('2026-11-07 Sistemi - tre.md'))).json();
   assert.deepStrictEqual(q.questions, ['Perché <b>x</b>?', 'Come y?']);
@@ -922,28 +922,28 @@ test('GET /api/schede/<nome>: testo intero sicuro, 404 fuori da Schede/, oltre 1
   assert.strictEqual((await call('GET', '/api/schede/x', null, null)).status, 401);
 });
 
-test('overview: weekPace, minuti al giorno fino a domenica', async (t) => {
+test('overview: weekPace, minutes per day until Sunday', async (t) => {
   const dir = makeFixture();
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const write = (f, s) => fs.writeFileSync(path.join(dir, f), s);
-  // novembre 2026: il 9 è lunedì, il 13 venerdì, il 15 domenica
+  // November 2026: the 9th is a Monday, the 13th a Friday, the 15th a Sunday
   const pace = async (day) => (await require('../lib/data').createData(dir, () => new Date(2026, 10, day, 12, 5).getTime()).overview()).weekPace;
   fs.rmSync(path.join(dir, 'calendario.md'), { force: true });
   write('progressi.md', '- 2026-11-09 | algoritmi | a | ok | nessuna | 270 min\n');
-  assert.deepStrictEqual(await pace(13), { missing: 150, days: 3, perDay: 50 }, 'senza calendario contano tutti i giorni');
-  assert.deepStrictEqual(await pace(9), { missing: 150, days: 7, perDay: 25 }, 'per eccesso a 5 min');
+  assert.deepStrictEqual(await pace(13), { missing: 150, days: 3, perDay: 50 }, 'without a calendar all days count');
+  assert.deepStrictEqual(await pace(9), { missing: 150, days: 7, perDay: 25 }, 'rounded up to 5 min');
   assert.deepStrictEqual(await pace(15), { missing: 150, days: 1, perDay: 150 });
   write('calendario.md', '- algoritmi | ven,dom | 09:00 | 60\n- sistemi | lun | 10:00 | 30\n');
-  assert.deepStrictEqual(await pace(13), { missing: 150, days: 2, perDay: 75 }, 'sabato di riposo');
+  assert.deepStrictEqual(await pace(13), { missing: 150, days: 2, perDay: 75 }, 'rest Saturday');
   write('calendario.md', '- algoritmi | lun,ven | 09:00 | 60\n');
-  assert.deepStrictEqual(await pace(15), { missing: 150, days: 0, perDay: null }, 'domenica di riposo: fuori portata');
+  assert.deepStrictEqual(await pace(15), { missing: 150, days: 0, perDay: null }, 'rest Sunday: out of reach');
   write('progressi.md', '- 2026-11-09 | algoritmi | a | ok | nessuna | 420 min\n');
   assert.strictEqual(await pace(13), null, 'obiettivo raggiunto');
 });
 
-test('panoramica: il JSON di /api/overview sulla fixture non cambia', async (t) => {
+test('overview: the JSON of /api/overview on the fixture does not change', async (t) => {
   const { call, login, dir } = await start(t);
-  const fixed = new Date(2026, 10, 7, 9, 0).getTime() / 1000; // mtime fissi: dataAge non dipende dall'orologio vero
+  const fixed = new Date(2026, 10, 7, 9, 0).getTime() / 1000; // fixed mtimes: dataAge does not depend on the real clock
   const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else fs.utimesSync(f, fixed, fixed); } };
   walk(dir);
   const ov = await (await call('GET', '/api/overview', null, await login())).json();
@@ -952,23 +952,23 @@ test('panoramica: il JSON di /api/overview sulla fixture non cambia', async (t) 
   assert.deepStrictEqual(ov, JSON.parse(fs.readFileSync(file, 'utf8')));
 });
 
-test('statistiche: areaLoad, ore per area contro il calendario (4 settimane)', async (t) => {
-  const { call, login, dir } = await start(t); // oggi lun 2026-11-09
+test('statistics: areaLoad, hours per area against the calendar (4 weeks)', async (t) => {
+  const { call, login, dir } = await start(t); // today is Mon 2026-11-09
   const c = await login();
   const load = async () => (await (await call('GET', '/api/stats', null, c)).json()).areaLoad;
   fs.writeFileSync(path.join(dir, 'progressi.md'), [
     '- 2026-11-09 | algoritmi | a | ok | 60 min', '- 2026-10-20 | algoritmi | a | ok | 30 min', '- 2026-10-19 | sistemi | a | ok | 40 min',
-    '- 2026-10-05 | sistemi | a | ok | 99 min', ''].join('\n')); // l'ultima è fuori dalle 4 settimane
+    '- 2026-10-05 | sistemi | a | ok | 99 min', ''].join('\n')); // the last one is outside the 4 weeks
   fs.writeFileSync(path.join(dir, 'segnalazioni.md'), '- 2026-11-09 12:00 | sistemi | fatto | [passo: Parte 1, Settimana 1, x] 50 min\n');
   fs.rmSync(path.join(dir, 'calendario.md'), { force: true });
-  assert.deepStrictEqual(await load(), [{ area: 'algoritmi', done: 90, planned: 0 }, { area: 'sistemi', done: 40, planned: 0 }], 'senza calendario: planned 0, `fatto` in attesa non conta');
+  assert.deepStrictEqual(await load(), [{ area: 'algoritmi', done: 90, planned: 0 }, { area: 'sistemi', done: 40, planned: 0 }], 'without calendar: planned 0, pending `fatto` does not count');
   fs.writeFileSync(path.join(dir, 'calendario.md'), '- algoritmi | lun,mar | 09:00 | 60\n- sistemi | gio | 10:00 | 30\n- inventata | lun | 11:00 | 30\n');
   assert.deepStrictEqual(await load(), [{ area: 'algoritmi', done: 90, planned: 480 }, { area: 'sistemi', done: 40, planned: 120 }]);
   fs.writeFileSync(path.join(dir, 'calendario.md'), '<script>fuori formato\n');
   assert.deepStrictEqual((await load()).map((e) => e.planned), [0, 0]);
 });
 
-test('overview: dataAge dalla data di modifica più recente, senza leggere né scrivere', async (t) => {
+test('overview: dataAge from the most recent modification date, without reading or writing', async (t) => {
   const { call, login, dir } = await start(t);
   const c = await login();
   const now = new Date(2026, 10, 9, 12, 5).getTime();
@@ -978,7 +978,7 @@ test('overview: dataAge dalla data di modifica più recente, senza leggere né s
   for (const f of all) set(f, 10);
   for (const f of fs.readdirSync(path.join(dir, 'programma'))) set(`programma/${f}`, 10);
   assert.deepStrictEqual(await age(), { days: 10, file: (await age()).file });
-  // «Fatto» a file del tutor fermi: segnalazioni.md è scritto dall'app e non conta
+  // «Done» with stale tutor files: segnalazioni.md is written by the app and does not count
   const step = { part: 1, week: 1, index: 1 };
   assert.strictEqual((await call('POST', '/api/fatto', { area: 'algoritmi', step, minutes: 45 }, c)).status, 200);
   set('segnalazioni.md', 0);
@@ -993,20 +993,20 @@ test('overview: dataAge dalla data di modifica più recente, senza leggere né s
   assert.deepStrictEqual(await age(), { days: 2, file: prog });
   set(prog, 0);
   assert.strictEqual((await age()).days, 0);
-  assert.strictEqual(fs.readdirSync(dir).sort().join(), before, 'niente scritto in STUDIO_DIR');
+  assert.strictEqual(fs.readdirSync(dir).sort().join(), before, 'nothing written in STUDIO_DIR');
   fs.rmSync(path.join(dir, 'programma'), { recursive: true });
   for (const f of ['progressi.md', 'verifiche.md', 'feedback.md']) fs.rmSync(path.join(dir, f), { force: true });
-  assert.strictEqual(await age(), null, 'nessun file del tutor: null, anche con segnalazioni.md');
+  assert.strictEqual(await age(), null, 'no tutor file: null, even with segnalazioni.md');
 });
 
-test('fatto con effort: riga estesa, valore non valido 400, niente doppioni, annulla', async (t) => {
+test('fatto with effort: extended line, invalid value 400, no duplicates, undo', async (t) => {
   const { call, login, dir } = await start(t);
   const c = await login();
   const f = path.join(dir, 'segnalazioni.md');
   const step = { part: 1, week: 1, index: 1 };
   const post = (effort) => call('POST', '/api/fatto', { area: 'algoritmi', step, minutes: 45, effort }, c);
   for (const effort of ['', 'boh', 'Difficile', null, 1, ['facile'], 'facile\n- x']) assert.strictEqual((await post(effort)).status, 400, JSON.stringify(effort));
-  assert.strictEqual(fs.existsSync(f), false, 'nessuna riga');
+  assert.strictEqual(fs.existsSync(f), false, 'no line');
   assert.strictEqual((await (await post('difficile')).json()).already, false);
   const line = '- 2026-11-09 12:05 | algoritmi | fatto | [passo: Parte 1, Settimana 1, Array e stringhe] 45 min | difficile\n';
   assert.strictEqual(fs.readFileSync(f, 'utf8'), line);
@@ -1019,14 +1019,14 @@ test('fatto con effort: riga estesa, valore non valido 400, niente doppioni, ann
   assert.strictEqual(fs.readFileSync(f, 'utf8').trim(), '');
 });
 
-// Link simbolici: la cartella dei dati può essere scritta da altri, quindi non si segue niente che ne esca.
+// Symbolic links: others may write to the data folder, so nothing that leads out of it is followed.
 function outside(t) {
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-fuori-'));
   t.after(() => fs.rmSync(out, { recursive: true, force: true }));
   return out;
 }
 
-test('segnalazioni.md link a un file esterno: errore e nessun contenuto copiato', async (t) => {
+test('segnalazioni.md link to an external file: error and no content copied', async (t) => {
   const { call, login, dir } = await start(t);
   const c = await login();
   const secret = path.join(outside(t), 'password');
@@ -1038,14 +1038,14 @@ test('segnalazioni.md link a un file esterno: errore e nessun contenuto copiato'
   assert.strictEqual((await call('POST', '/api/segnala', { area: 'algoritmi', type: 'altro', text: 'x' }, c)).status, 500);
   assert.strictEqual((await call('POST', '/api/fatto', { area: 'algoritmi', step: { part: 1, week: 1, index: 1 }, minutes: 30 }, c)).status, 500);
   const data = createData(dir);
-  await assert.rejects(data.removeReport(() => true), /fuori da STUDIO_DIR/);
+  await assert.rejects(data.removeReport(() => true), /outside STUDIO_DIR/);
   assert.deepStrictEqual((await data.feedback()).open, []);
   assert.strictEqual(fs.lstatSync(file).isSymbolicLink(), true);
   assert.strictEqual(fs.readFileSync(secret, 'utf8'), before);
   assert.deepStrictEqual(fs.readdirSync(dir).filter((n) => n.endsWith('.tmp')), []);
 });
 
-test('link col nome del file temporaneo: il file puntato non cambia', async (t) => {
+test('link with the temporary file name: the pointed file does not change', async (t) => {
   const { dir } = await start(t);
   const target = path.join(outside(t), 'altro');
   fs.writeFileSync(target, 'intatto\n');
@@ -1057,7 +1057,7 @@ test('link col nome del file temporaneo: il file puntato non cambia', async (t) 
   assert.strictEqual(fs.lstatSync(path.join(dir, 'segnalazioni.md')).isFile(), true);
 });
 
-test('link esterni in programma/, Schede/, Note/ e progressi.md: come file assenti', async (t) => {
+test('external links in programma/, Schede/, Note/ and progressi.md: like missing files', async (t) => {
   const { dir } = await start(t);
   const out = outside(t);
   fs.writeFileSync(path.join(out, 'fuori.md'), '# Fuori\n\n## Parte 1: X\n\n### Settimana 1\n\n- [ ] segretissimo\n');
@@ -1080,14 +1080,14 @@ test('link esterni in programma/, Schede/, Note/ e progressi.md: come file assen
   assert.strictEqual(await data.scheda('2026-11-01 algoritmi - segretissimo.md'), null);
   const found = await data.search('segretissimo');
   assert.deepStrictEqual([found.passi, found.sessioni, found.note, found.schede], [[], [], [], []]);
-  await assert.rejects(data.riassunto(), /fuori da STUDIO_DIR/);
+  await assert.rejects(data.riassunto(), /outside STUDIO_DIR/);
   link(out, 'Note');
   link(out, 'programma');
   assert.deepStrictEqual((await data.search('segretissimo')).note, []);
   assert.deepStrictEqual(await data.areas(), []);
 });
 
-test('STUDIO_DIR che è un link e link che restano dentro: tutto funziona', async (t) => {
+test('STUDIO_DIR that is a link and links staying inside: everything works', async (t) => {
   const { dir } = await start(t);
   const alias = path.join(outside(t), 'studio');
   fs.symlinkSync(dir, alias);
@@ -1100,24 +1100,24 @@ test('STUDIO_DIR che è un link e link che restano dentro: tutto funziona', asyn
   assert.ok((await data.feedback()).open.some((r) => r.text === 'x'));
 });
 
-test('schede oltre il limite: restano le 300 più recenti, i file senza data non contano', async (t) => {
+test('cards beyond the limit: the 300 most recent remain, files without a date do not count', async (t) => {
   const { call, login, dir } = await start(t);
   const c = await login();
   const get = async (p) => (await call('GET', p, null, c)).json();
   fs.mkdirSync(path.join(dir, 'Schede'));
   const names = Array.from({ length: 305 }, (_, i) => `${new Date(Date.UTC(2025, 0, 1 + i)).toISOString().slice(0, 10)} algoritmi - passo ${i}.md`);
   for (const n of names) fs.writeFileSync(path.join(dir, 'Schede', n), '# S\ncomunissimo');
-  // ordinati per nome, questi starebbero sia prima sia dopo quelli datati
+  // sorted by name, these would be both before and after the dated ones
   for (const n of ['0 appunti.md', 'zz appunti.md']) fs.writeFileSync(path.join(dir, 'Schede', n), 'comunissimo');
   const newest = names[304];
   const { schede } = await get('/api/schede');
   assert.deepStrictEqual(schede.map((s) => s.name), names.slice(5).reverse());
   const one = await call('GET', `/api/schede/${encodeURIComponent(newest)}`, null, c);
   assert.strictEqual(one.status, 200);
-  assert.strictEqual((await get('/api/cerca?q=comunissimo')).schede[0].name, newest, 'anche con più di 30 risultati');
+  assert.strictEqual((await get('/api/cerca?q=comunissimo')).schede[0].name, newest, 'even with more than 30 results');
 });
 
-test('avvisi di chi ospita l\'app: STUDIO_NOTICES_FILE in /api/overview, dato non fidato, cache breve', async (t) => {
+test('notices of whoever hosts the app: STUDIO_NOTICES_FILE in /api/overview, untrusted data, short cache', async (t) => {
   const dir = makeFixture();
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-notices-'));
   const file = path.join(tmp, 'notices.json');
@@ -1131,11 +1131,11 @@ test('avvisi di chi ospita l\'app: STUDIO_NOTICES_FILE in /api/overview, dato no
   const write = (v) => fs.writeFileSync(file, typeof v === 'string' ? v : JSON.stringify(v));
   const n = (id, extra) => ({ id, text: `Avviso ${id}`, since: '2026-11-09T09:30Z', ...extra });
 
-  assert.deepStrictEqual(await get(), [], 'file assente');
+  assert.deepStrictEqual(await get(), [], 'missing file');
   write({ notices: [n('a')] });
   assert.deepStrictEqual(await get(), [n('a')]);
   write({ notices: [n('b')] });
-  clock += 1000; // un secondo dopo l'ultima lettura: vale la cache
+  clock += 1000; // one second after the last read: the cache applies
   assert.deepStrictEqual((await (await fetch(`${base}/api/overview`, { headers: { cookie } })).json()).notices, [n('a')]);
   assert.deepStrictEqual(await get(), [n('b')]);
   for (const bad of ['{rotto', 'null', '[]', '{"notices":"x"}', JSON.stringify({ notices: [n('a')], x: 'y'.repeat(70000) })]) {
@@ -1143,17 +1143,17 @@ test('avvisi di chi ospita l\'app: STUDIO_NOTICES_FILE in /api/overview, dato no
     assert.deepStrictEqual(await get(), [], bad.slice(0, 30));
   }
   write({ notices: [null, 'x', n(''), n(1), n('s', { since: '2026-02-30T10:00Z' }), n('t', { since: 'ieri' }), n('v', { text: '  ' }), ...[1, 2, 3, 4, 5, 6, 7].map((i) => n(`ok${i}`))] });
-  assert.deepStrictEqual((await get()).map((x) => x.id), ['ok1', 'ok2', 'ok3', 'ok4', 'ok5'], 'voci non valide scartate, al massimo 5');
+  assert.deepStrictEqual((await get()).map((x) => x.id), ['ok1', 'ok2', 'ok3', 'ok4', 'ok5'], 'invalid entries discarded, at most 5');
   write({ notices: [n('lungo', { text: 'è'.repeat(400), extra: 'no' })] });
   assert.deepStrictEqual(await get(), [n('lungo', { text: `${'è'.repeat(299)}…` })]);
   write({ notices: [n('h', { text: '<img src=x onerror=alert(1)>' })] });
-  assert.strictEqual((await get())[0].text, '<img src=x onerror=alert(1)>', 'resta testo');
+  assert.strictEqual((await get())[0].text, '<img src=x onerror=alert(1)>', 'stays text');
   fs.rmSync(file);
   fs.mkdirSync(file);
-  assert.deepStrictEqual(await get(), [], 'non è un file');
+  assert.deepStrictEqual(await get(), [], 'it is not a file');
 });
 
-test('ripasso-letto: con STATE_DIR salva, rifiuta chiavi non valide e POST senza sessione, riparte da un file rovinato', async (t) => {
+test('ripasso-letto: with STATE_DIR it saves, rejects invalid keys and POST without session, restarts from a corrupted file', async (t) => {
   const state = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-state-'));
   t.after(() => fs.rmSync(state, { recursive: true, force: true }));
   const file = path.join(state, 'riletta.json');
@@ -1173,14 +1173,14 @@ test('ripasso-letto: con STATE_DIR salva, rifiuta chiavi non valide e POST senza
   for (let i = 0; i < 2; i++) assert.strictEqual((await call('POST', '/api/ripasso-letto', one, c)).status, 200);
   assert.deepStrictEqual((await get()).keys, ['riletta:2026-11-08 Zeta - Uno.md:1']);
   assert.strictEqual(fs.statSync(file).mode & 0o777, 0o600);
-  assert.deepStrictEqual(createRiletta(state).list(), (await get()).keys, 'resta dopo un riavvio');
-  assert.deepStrictEqual(fs.readdirSync(dir).sort(), before, 'niente in STUDIO_DIR');
+  assert.deepStrictEqual(createRiletta(state).list(), (await get()).keys, 'stays after a restart');
+  assert.deepStrictEqual(fs.readdirSync(dir).sort(), before, 'nothing in STUDIO_DIR');
   const small = createRiletta(state, 2);
   for (const n of [3, 7]) small.add(readKey(one.name, n));
-  assert.deepStrictEqual(small.list(), [3, 7].map((n) => readKey(one.name, n)), 'le più vecchie tolte');
+  assert.deepStrictEqual(small.list(), [3, 7].map((n) => readKey(one.name, n)), 'the oldest ones removed');
 });
 
-test('ripasso-letto senza STATE_DIR: il server non salva', async (t) => {
+test('ripasso-letto without STATE_DIR: the server does not save', async (t) => {
   const { call, login } = await start(t);
   const c = await login();
   assert.deepStrictEqual(await (await call('GET', '/api/ripasso-letto', null, c)).json(), { server: false, keys: [] });

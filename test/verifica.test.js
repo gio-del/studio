@@ -1,5 +1,5 @@
 'use strict';
-// Verifiche nell'app: parser di verifiche-app/<area>.md, correzione, riga `verifica` e passo «da confermare».
+// Tests in the app: parser of verifiche-app/<area>.md, grading, `verifica` line and step «to be confirmed».
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -8,7 +8,7 @@ const P = require('../lib/parser');
 const { createServer, readConfig } = require('../server');
 const { makeChecks } = require('./fixture');
 
-test('parser: blocco valido, senza Ingresso, domande senza soluzione scartate, HTML come testo', () => {
+test('parser: valid block, without Ingresso, questions without an answer discarded, HTML as text', () => {
   const [a, b] = P.parseChecks(`## Parte 1, Settimana 2, **Uno** (testo)
 ### Ingresso
 Domanda: A <b>x</b>?
@@ -47,7 +47,7 @@ Risposte: x
   assert.deepStrictEqual(a.ingresso.map((q) => [q.q, q.options, q.right]), [['A <b>x</b>?', ['<img src=x>', 'link'], 0]]);
   assert.deepStrictEqual(a.verifica.map((q) => [q.q, q.accepted, q.explain]), [['Breve?', ['Hash map', 'tabella hash'], 'perché sì.']]);
   assert.deepStrictEqual([b.step, b.ingresso.length, b.verifica.length], ['Due', 0, 1]);
-  assert.strictEqual(P.parseChecks(`## Parte 1, Settimana 2, Due\n### Verifica\nDomanda: C?\n- [x] sì`).length, 0, 'una sola opzione');
+  assert.strictEqual(P.parseChecks(`## Parte 1, Settimana 2, Due\n### Verifica\nDomanda: C?\n- [x] sì`).length, 0, 'a single option');
   const q = a.verifica[0];
   for (const ok of ['hash map', '  HASH   MAP. ', 'Tabella Hash', '«hash map»']) assert.strictEqual(P.gradeQuestion(q, ok).correct, true, ok);
   for (const ko of ['hash', '', 0, undefined]) assert.strictEqual(P.gradeQuestion(q, ko).correct, false, String(ko));
@@ -55,7 +55,7 @@ Risposte: x
   assert.deepStrictEqual([[4, 5], [3, 5], [2, 3], [3, 3]].map(([s, t]) => P.checkPassed(s, t)), [true, false, false, true]);
 });
 
-test('riga verifica: formato, senza `|`, al massimo 500 caratteri, riletta', () => {
+test('verifica line: format, without `|`, at most 500 characters, read back', () => {
   const results = [{ q: 'uno', correct: true }, { q: `due | ${'x'.repeat(100)}`, correct: false }, { q: 'tre', correct: false }];
   const text = P.verificaText(2, 1, 'Passo [a] | b', results);
   assert.strictEqual(text, `[passo: Parte 2, Settimana 1, Passo [a/ / b] 1/3 non superata · sbagliate: 2. due / ${'x'.repeat(54)}; 3. tre`);
@@ -65,7 +65,7 @@ test('riga verifica: formato, senza `|`, al massimo 500 caratteri, riletta', () 
   assert.strictEqual(P.parseVerifica('[passo: Parte 1, Settimana 1, x] 45 min'), null);
 });
 
-test('server: domande senza soluzioni, correzione, una sola riga, passo da confermare', async (t) => {
+test('server: questions without answers, grading, a single line, step to be confirmed', async (t) => {
   const dir = makeChecks();
   const server = createServer({ config: readConfig({ STUDIO_DIR: dir, AUTH_PASSWORD: 'segreto', PORT: '0' }) });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
@@ -82,7 +82,7 @@ test('server: domande senza soluzioni, correzione, una sola riga, passo da confe
   await call('/api/login', { user: 'studio', password: 'segreto' });
   const area = (await call('/api/area/telefono')).body;
   const steps = area.parts[0].weeks[0].steps;
-  assert.deepStrictEqual(steps.map((s) => s.check || null), [{ ingresso: 1, verifica: 2 }, null, null], 'solo il passo «Dal telefono» con il blocco');
+  assert.deepStrictEqual(steps.map((s) => s.check || null), [{ ingresso: 1, verifica: 2 }, null, null], 'only the «On the phone» step with the block');
   assert.deepStrictEqual((await call('/api/overview')).body.focus.open[0].check, { ingresso: 1, verifica: 2 });
   const d = (await call('/api/verifica?area=telefono&part=1&week=1&index=0')).body;
   assert.doesNotMatch(JSON.stringify(d), /right|accepted|explain|perché|term/);
@@ -98,37 +98,37 @@ test('server: domande senza soluzioni, correzione, una sola riga, passo da confe
   const send = (section, list) => call('/api/verifica', { area: 'telefono', step, section, answers: list });
   const entry = await send('ingresso', [{ id: d.ingresso[0].id, a: 'si' }]);
   assert.deepStrictEqual([entry.body.passed, entry.body.score], [true, 1]);
-  assert.strictEqual(lines().length, 0, 'l\'ingresso non scrive');
-  assert.strictEqual((await send('verifica', answers(right, 'term').slice(1))).status, 409, 'manca una risposta');
+  assert.strictEqual(lines().length, 0, 'the entry check does not write');
+  assert.strictEqual((await send('verifica', answers(right, 'term').slice(1))).status, 409, 'an answer is missing');
   assert.strictEqual(lines().length, 0);
 
   const bad = await send('verifica', answers(right, 'boh'));
   assert.deepStrictEqual([bad.body.passed, bad.body.score, bad.body.results[1].solution, bad.body.results[1].explain], [false, 1, 'term', 'perché sì']);
   await send('verifica', answers(right, 'boh'));
-  assert.strictEqual(lines().length, 1, 'stesso esito, una riga');
+  assert.strictEqual(lines().length, 1, 'same outcome, one line');
   assert.match(lines()[0], /^- \d{4}-\d{2}-\d{2} \d{2}:\d{2} \| telefono \| verifica \| \[passo: Parte 1, Settimana 1, Passo al telefono\] 1\/2 non superata · sbagliate: 2\. Numero\?$/);
-  assert.strictEqual((await call('/api/area/telefono')).body.next.index, 0, 'non superata: resta il prossimo');
+  assert.strictEqual((await call('/api/area/telefono')).body.next.index, 0, 'not passed: the next one stays');
 
   const both = await Promise.all([send('verifica', answers(right, 'Term')), send('verifica', answers(right, 'Term'))]);
   assert.ok(both.every((r) => r.body.passed));
   await send('verifica', answers(right, 'no'));
-  assert.strictEqual(lines().length, 2, 'dopo una superata niente altre righe');
+  assert.strictEqual(lines().length, 2, 'after a superata no other lines');
   assert.match(lines()[1], /\| verifica \| \[passo: Parte 1, Settimana 1, Passo al telefono\] 2\/2 superata$/);
   let a = (await call('/api/area/telefono')).body;
   const s = a.parts[0].weeks[0].steps[0];
   assert.deepStrictEqual([s.pending, s.checked, a.next.index, a.pending, a.done], ['verifica', { score: 2, total: 2 }, 1, 1, 0]);
   assert.ok((await call('/api/overview')).body.focus.open.every((x) => x.index !== 0));
 
-  // «Fatto» registra ancora i minuti; «Annulla» toglie solo quella riga, mai la verifica
+  // «Done» still records the minutes; «Cancel» removes only that line, never the test
   await call('/api/fatto', { area: 'telefono', step, minutes: 20 });
   a = (await call('/api/area/telefono')).body;
   assert.strictEqual(a.parts[0].weeks[0].steps[0].pending, 20);
   assert.strictEqual((await call('/api/annulla', { area: 'telefono', type: 'verifica', text: 'x' })).status, 400);
   await call('/api/annulla', { area: 'telefono', type: 'fatto', step });
   assert.strictEqual(lines().length, 2);
-  assert.strictEqual((await call('/api/segnala', { area: 'telefono', type: 'verifica', text: 'x' })).status, 400, 'la scrive solo la correzione');
+  assert.strictEqual((await call('/api/segnala', { area: 'telefono', type: 'verifica', text: 'x' })).status, 400, 'only the grading writes it');
 
-  // ripasso: corregge senza scrivere
+  // review: grades without writing
   const all = (await call('/api/domande')).body.questions;
   assert.deepStrictEqual(all.map((q) => q.q), ['Quale <b>x</b>?', 'Numero?', 'no?']);
   assert.doesNotMatch(JSON.stringify(all), /right|accepted|explain/);

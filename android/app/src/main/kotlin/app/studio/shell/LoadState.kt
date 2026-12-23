@@ -1,6 +1,6 @@
 package app.studio.shell
 
-/** Ripristino dopo un errore di rete: ricorda la pagina che non si è caricata e dice cosa ricaricare con «Riprova». */
+/** Recovery after a network error: remembers the page that did not load and says what to reload with «Try again». */
 class LoadState(private val base: String) {
     var failedUrl: String? = null
         private set
@@ -15,7 +15,7 @@ class LoadState(private val base: String) {
         failedUrl = null
     }
 
-    /** Indirizzo da ricaricare e azzera l'errore; null se non c'era errore. */
+    /** Address to reload, and clears the error; null if there was no error. */
     fun retry(): String? {
         val target = failedUrl
         failedUrl = null

@@ -1,5 +1,5 @@
 'use strict';
-// Verifiche nell'app in Chromium a 390 px, chiaro e scuro: ingresso, verifica superata e no, ripasso, tocchi ripetuti.
+// Tests in the app in Chromium at 390 px, light and dark: entry check, test passed and not, review, repeated taps.
 const test = require('node:test');
 const assert = require('node:assert');
 const { spawn, execFileSync } = require('node:child_process');
@@ -14,7 +14,7 @@ const CHROME = ['chromium', 'chromium-browser', 'google-chrome'].find(has);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 for (const theme of ['light', 'dark']) {
-  test(`verifiche nell'app, tema ${theme}`, { skip: !CHROME && 'Chromium non installato', timeout: 120000 }, async (t) => {
+  test(`tests in the app, ${theme} theme`, { skip: !CHROME && 'Chromium not installed', timeout: 120000 }, async (t) => {
     const dir = makeChecks();
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-ui-check-'));
     const server = createServer({ config: readConfig({ STUDIO_DIR: dir, AUTH_PASSWORD: 'segreto', PORT: '0' }) });
@@ -27,7 +27,7 @@ for (const theme of ['light', 'dark']) {
       const gone = new Promise((r) => chrome.once('exit', r));
       chrome.kill('SIGKILL'); await gone; server.close();
       fs.rmSync(dir, { recursive: true, force: true });
-      try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 20, retryDelay: 300 }); } catch { /* resta in /tmp */ }
+      try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 20, retryDelay: 300 }); } catch { /* stays in /tmp */ }
     });
     let list;
     for (let i = 0; i < 300 && !list; i++) { try { list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json(); } catch { await sleep(200); } }
@@ -41,8 +41,8 @@ for (const theme of ['light', 'dark']) {
     const ev = async (expression) => (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })).result.value;
     const waitFor = async (expr, what) => { for (let i = 0; i < 100; i++) { if (await ev(expr)) return; await sleep(100); } throw new Error(`timeout: ${what}`); };
     const layout = async (what) => {
-      assert.strictEqual(await ev('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), true, `scroll orizzontale: ${what}`);
-      assert.strictEqual(await ev('[...document.querySelectorAll("main button, main a.btn, main input, main a.back")].filter((b) => b.offsetParent !== null && b.getBoundingClientRect().height < 43.5).length'), 0, `bersagli >= 44px: ${what}`);
+      assert.strictEqual(await ev('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), true, `horizontal scroll: ${what}`);
+      assert.strictEqual(await ev('[...document.querySelectorAll("main button, main a.btn, main input, main a.back")].filter((b) => b.offsetParent !== null && b.getBoundingClientRect().height < 43.5).length'), 0, `targets >= 44px: ${what}`);
     };
     const go = async (hash, sel) => { await ev(`location.hash = ${JSON.stringify(hash)}`); await waitFor(`!!document.querySelector(${JSON.stringify(sel)})`, hash); };
     const text = () => ev('document.querySelector("main").innerText');
@@ -57,67 +57,67 @@ for (const theme of ['light', 'dark']) {
     await send('Page.navigate', { url: base });
     await waitFor('!!document.querySelector("#password")', 'login');
     await ev('(() => { document.querySelector("#user").value = "studio"; document.querySelector("#password").value = "segreto"; document.querySelector("form button").click(); return true; })()');
-    await waitFor('!!document.querySelector("section.hero [data-act=ingresso]")', 'Oggi con le domande');
+    await waitFor('!!document.querySelector("section.hero [data-act=ingresso]")', 'Today with the questions');
     assert.strictEqual(await ev('!!document.querySelector("section.hero [data-act=verifica]") && !!document.querySelector("section.hero [data-act=fatto]")'), true);
-    await layout('Oggi');
+    await layout('Today');
 
-    // Ingresso: tutte giuste, propone la verifica; non scrive
+    // Entry check: all right, proposes the test; writes nothing
     await ev('document.querySelector("section.hero [data-act=ingresso]").click()');
-    await waitFor('!!document.querySelector("form.check")', 'ingresso');
-    await layout('ingresso');
+    await waitFor('!!document.querySelector("form.check")', 'entry check');
+    await layout('entry check');
     await twice('form.check [type=submit]');
-    assert.match(await text(), /Rispondi a tutte le domande \(ne manca 1\)/);
+    assert.match(await text(), /Answer all the questions \(1 missing\)/);
     await type('Sì');
     await twice('form.check [type=submit]');
-    await waitFor('!!document.querySelector(".check-end")', 'esito ingresso');
-    assert.match(await text(), /Le sai tutte/);
+    await waitFor('!!document.querySelector(".check-end")', 'entry check result');
+    assert.match(await text(), /You know them all/);
     assert.strictEqual(lines().length, 0);
-    await layout('esito ingresso');
+    await layout('entry check result');
 
-    // Verifica non superata: esito domanda per domanda, HTML come testo, una riga sola
+    // Test not passed: outcome question by question, HTML as text, a single line
     await ev('document.querySelector("[data-act=alla-verifica]").click()');
-    await waitFor('document.querySelectorAll("fieldset.question").length === 2', 'verifica');
+    await waitFor('document.querySelectorAll("fieldset.question").length === 2', 'test');
     assert.match(await text(), /Quale <b>x<\/b>\?/);
     assert.strictEqual(await ev('document.querySelectorAll(".question b, .question script").length'), 0);
     await choose('<script>'); await type('boh');
     await twice('form.check [type=submit]');
-    await waitFor('!!document.querySelector(".check-end")', 'esito');
-    assert.match(await text(), /Non superata: 0 su 2/);
-    assert.match(await text(), /Soluzione: giusta/);
-    assert.match(await text(), /Soluzione: term/);
+    await waitFor('!!document.querySelector(".check-end")', 'result');
+    assert.match(await text(), /Not passed: 0 of 2/);
+    assert.match(await text(), /Answer: giusta/);
+    assert.match(await text(), /Answer: term/);
     assert.strictEqual(lines().length, 1);
-    await layout('non superata');
+    await layout('not passed');
 
-    // Riprova superata
+    // Retry, passed
     await ev('document.querySelector("[data-act=riprova]").click()');
-    await waitFor('!document.querySelector(".check-end") && !!document.querySelector("form.check")', 'riprova');
+    await waitFor('!document.querySelector(".check-end") && !!document.querySelector("form.check")', 'try again');
     await choose('giusta'); await type('TERM');
-    await layout('risposte scelte');
+    await layout('answers chosen');
     await twice('form.check [type=submit]');
-    await waitFor('!!document.querySelector(".check-end")', 'esito');
-    assert.match(await text(), /Superata: 2 su 2/);
+    await waitFor('!!document.querySelector(".check-end")', 'result');
+    assert.match(await text(), /Passed: 2 of 2/);
     assert.strictEqual(lines().length, 2);
     assert.match(lines()[1], /\| verifica \| .* 2\/2 superata$/);
-    await layout('superata');
+    await layout('passed');
     await go('#/oggi', 'section.hero');
     assert.strictEqual(await ev('document.querySelector("section.hero .step").textContent'), 'Passo senza domande');
     assert.strictEqual(await ev('document.querySelectorAll("section.hero [data-act=verifica], section.hero [data-act=ingresso]").length'), 0);
     await go('#/area/telefono', 'details.part');
-    assert.match(await ev('document.querySelector("main").textContent'), /Verifica superata 2\/2 · da confermare/);
+    assert.match(await ev('document.querySelector("main").textContent'), /Test passed 2\/2 · to be confirmed/);
     await go('#/feedback', '.entry');
-    assert.match(await text(), /Verifica nell’app/);
+    assert.match(await text(), /Test in the app/);
 
-    // Ripasso: le sbagliate tornano il giorno dopo, non subito
+    // Review: the wrong ones come back the next day, not at once
     await go('#/ripasso', 'h1');
     await sleep(300);
     assert.strictEqual(await ev('document.querySelectorAll(".wrong").length'), 0);
     await ev(`(() => { const v = JSON.parse(localStorage.getItem('sbagliate')); for (const x of v) x.date = '2020-01-01'; localStorage.setItem('sbagliate', JSON.stringify(v)); return route().then(() => true); })()`);
-    await waitFor('document.querySelectorAll(".wrong .question").length === 2', 'domande da rifare');
-    await layout('ripasso');
+    await waitFor('document.querySelectorAll(".wrong .question").length === 2', 'questions to redo');
+    await layout('review');
     await ev('(() => { const q = [...document.querySelectorAll(".wrong .question")].find((x) => x.querySelector("input")); q.querySelector("input").value = "mandato"; const b = q.querySelector("[data-act=controlla]"); b.click(); b.click(); return true; })()');
-    await waitFor('!!document.querySelector(".wrong .chip.ok")', 'risposta nel ripasso');
+    await waitFor('!!document.querySelector(".wrong .chip.ok")', 'answer in the review');
     assert.strictEqual(lines().length, 2);
     await ev('route().then(() => true)');
-    await waitFor('document.querySelectorAll(".wrong .question").length === 1', 'la risposta giusta non torna');
+    await waitFor('document.querySelectorAll(".wrong .question").length === 1', 'the right answer does not come back');
   });
 }
