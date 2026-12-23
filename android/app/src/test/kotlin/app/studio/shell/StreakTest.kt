@@ -26,10 +26,10 @@ class StreakTest {
     @Test fun missingOrWrongFieldsDoNotCrash() {
         assertNull(StreakParser.parse(null))
         assertNull(StreakParser.parse(""))
-        assertNull(StreakParser.parse("<html>accesso</html>"))
+        assertNull(StreakParser.parse("<html>login</html>"))
         assertNull(StreakParser.parse("[1,2]"))
         assertNull(StreakParser.parse("{}"))
-        assertNull(StreakParser.parse("""{"error":"Non autorizzato"}"""))
+        assertNull(StreakParser.parse("""{"error":"Unauthorized"}"""))
         assertEquals(StreakData(3, false, emptyList()), StreakParser.parse("""{"streak":3}"""))
         assertNull(StreakParser.parse("""{"streak":"tre","streakWeek":"x"}"""))
         assertEquals(StreakData(0, false, emptyList()), StreakParser.parse("""{"streak":"tre","streakWeek":{}}"""))

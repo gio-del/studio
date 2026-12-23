@@ -1,74 +1,74 @@
 'use strict';
-// Screenshot di una pagina dell'app con dati di esempio (nessun dato vero), PNG su stdout:
-//   node scripts/shot.js '#/area/sistemi-distribuiti' chiaro|scuro [larghezza] [espressione JS da eseguire prima] > file.png
-// Serve Chromium. Usato per guardare l'aspetto prima di una modifica all'interfaccia.
+// Screenshot of an app page with sample data (no real data), PNG on stdout:
+//   node scripts/shot.js '#/area/sistemi-distribuiti' chiaro|scuro [width] [JS expression to run first] > file.png   (chiaro = light, scuro = dark)
+// Needs Chromium. Used to look at the appearance before a change to the interface.
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { createServer, readConfig } = require('../server');
 
-const PROGRAMMA = `# Sistemi distribuiti
-Capire come più servizi si mettono d'accordo e cosa succede quando uno cade.
+const PROGRAMMA = `# Distributed systems
+Understand how several services agree and what happens when one goes down.
 
-Metodo: una risorsa alla volta, poi rifare a mano lo schema senza guardare.
-Ritmo: quattro sessioni a settimana, da 40 a 60 minuti.
+Method: one resource at a time, then redraw the diagram by hand without looking.
+Pace: four sessions a week, 40 to 60 minutes.
 
-## Parte 1: Basi della rete
-Obiettivo: spiegare cosa succede tra due servizi che si parlano
-Verifica finale: disegnare una richiesta dal client al database
+## Parte 1: Network basics
+Obiettivo: explain what happens between two services that talk
+Verifica finale: draw a request from the client to the database
 
-### Settimana 1: Protocolli
-- [x] Guardare la lezione su TCP e UDP (risorsa: [Lezione 2](https://example.com/tcp), 45 min)
-- [x] Riassumere le differenze in dieci righe (risorsa: Appunti, 30 min)
+### Settimana 1: Protocols
+- [x] Watch the lecture on TCP and UDP (risorsa: [Lecture 2](https://example.com/tcp), 45 min)
+- [x] Sum up the differences in ten lines (risorsa: Notes, 30 min)
 
-## Parte 2: Consenso e replica
-Obiettivo: spiegare Raft senza guardare gli appunti
-Verifica finale: disegnare da zero una elezione del leader con un nodo che cade
+## Parte 2: Consensus and replication
+Obiettivo: explain Raft without looking at the notes
+Verifica finale: draw from scratch a leader election with a node going down
 
-### Settimana 1: Orologi e ordine
-- [x] Leggere il capitolo sugli orologi logici (risorsa: [Capitolo 3](https://example.com/c3), 1 h)
-- [x] Rifare l'esempio dei tre nodi (risorsa: Appunti, 30 min)
+### Settimana 1: Clocks and order
+- [x] Read the chapter on logical clocks (risorsa: [Chapter 3](https://example.com/c3), 1 h)
+- [x] Redo the three-node example (risorsa: Notes, 30 min)
 
-### Settimana 2: Elezione del leader
-- [x] Guardare la lezione sulle elezioni (risorsa: [Lezione 6](https://example.com/l6), 50 min)
-- [ ] Leggere il capitolo sul consenso (Raft) e rifare lo schema delle elezioni (risorsa: [Capitolo 5, «Consenso»](https://example.com/c5), 40 min, PC)
-- [ ] Simulare tre guasti sul sito di visualizzazione di Raft (risorsa: [Raft in azione](https://example.com/raft), 30 min, telefono)
-- [ ] Scrivere cinque domande per il ripasso (risorsa: Libro di testo, 20 min)
+### Settimana 2: Leader election
+- [x] Watch the lecture on elections (risorsa: [Lecture 6](https://example.com/l6), 50 min)
+- [ ] Read the chapter on consensus (Raft) and redraw the election diagram (risorsa: [Chapter 5, «Consensus»](https://example.com/c5), 40 min, PC)
+- [ ] Simulate three failures on the Raft visualisation site (risorsa: [Raft in action](https://example.com/raft), 30 min, telefono)
+- [ ] Write five questions for review (risorsa: Textbook, 20 min)
 
-### Settimana 3: Log e compattazione
-- [ ] Leggere il capitolo sul log replicato (risorsa: [Capitolo 6](https://example.com/c6), 1 h)
-- [ ] Spiegare a voce quando un log si può tagliare (risorsa: Appunti, 20 min)
+### Settimana 3: Log and compaction
+- [ ] Read the chapter on the replicated log (risorsa: [Chapter 6](https://example.com/c6), 1 h)
+- [ ] Explain aloud when a log can be truncated (risorsa: Notes, 20 min)
 
-## Parte 3: Transazioni distribuite
-Obiettivo: scegliere tra commit a due fasi e saga in un caso concreto
-Verifica finale: progettare un ordine con pagamento e magazzino
+## Parte 3: Distributed transactions
+Obiettivo: choose between two-phase commit and saga in a concrete case
+Verifica finale: design an order with payment and warehouse
 
-### Settimana 1: Commit a due fasi
-- [ ] Leggere il capitolo sulle transazioni (risorsa: [Capitolo 7](https://example.com/c7), 1 h)
-- [ ] Trovare dove si blocca il commit a due fasi (risorsa: Appunti, 30 min)
+### Settimana 1: Two-phase commit
+- [ ] Read the chapter on transactions (risorsa: [Chapter 7](https://example.com/c7), 1 h)
+- [ ] Find where two-phase commit blocks (risorsa: Notes, 30 min)
 `;
 
-const VERIFICA = `## Parte 2, Settimana 2, Simulare tre guasti sul sito di visualizzazione di Raft
+const VERIFICA = `## Parte 2, Settimana 2, Simulate three failures on the Raft visualisation site
 ### Ingresso
-Domanda: Quanti nodi fanno la maggioranza in un gruppo di cinque?
-- [ ] Due nodi
-- [x] Tre nodi
-- [ ] Uno solo
+Domanda: How many nodes make the majority in a group of five?
+- [ ] Two nodes
+- [x] Three nodes
+- [ ] Just one
 ### Verifica
-Domanda: Cosa fa un follower se non riceve più messaggi dal leader?
-- [x] Avvia una nuova elezione
-- [ ] Si spegne e aspetta
-- [ ] Diventa subito leader
-Spiegazione: allo scadere del timeout si candida e chiede i voti.
-Domanda: Come si chiama il numero che cresce a ogni elezione?
-Risposte: term; mandato
-Spiegazione: ogni elezione apre un term nuovo.
-Domanda: Quanti voti servono per vincere in un gruppo di cinque?
-- [x] Almeno tre
-- [ ] Almeno due
-- [ ] Tutti e cinque
-Spiegazione: serve la maggioranza.
+Domanda: What does a follower do if it gets no more messages from the leader?
+- [x] It starts a new election
+- [ ] It shuts down and waits
+- [ ] It becomes leader at once
+Spiegazione: when the timeout expires it stands and asks for votes.
+Domanda: What is the name of the number that grows at every election?
+Risposte: term
+Spiegazione: every election opens a new term.
+Domanda: How many votes are needed to win in a group of five?
+- [x] At least three
+- [ ] At least two
+- [ ] All five
+Spiegazione: a majority is needed.
 `;
 
 function demoDir() {
@@ -80,10 +80,10 @@ function demoDir() {
   fs.writeFileSync(path.join(dir, 'programma', 'sistemi-distribuiti.md'), PROGRAMMA);
   fs.mkdirSync(path.join(dir, 'verifiche-app'));
   fs.writeFileSync(path.join(dir, 'verifiche-app', 'sistemi-distribuiti.md'), VERIFICA);
-  fs.writeFileSync(path.join(dir, 'programma', 'sql.md'), '# SQL\nScrivere query con join e finestre.\n## Parte 1: Join\n### Settimana 1\n- [x] Join interni (risorsa: [Guida](https://example.com/sql), 30 min)\n- [ ] Join esterni (risorsa: [Guida](https://example.com/sql2), 30 min)\n');
-  fs.writeFileSync(path.join(dir, 'programma', 'settimana.md'), '# Settimana tipo\nRegole del tutor: non è un\'area.\n');
-  fs.writeFileSync(path.join(dir, 'progressi.md'), `- ${iso(0)} | sistemi-distribuiti | Lezione sulle elezioni | 8/10 | nessuna | 50 min\n- ${iso(1)} | sql | Join interni | ok | nessuna | 35 min\n- ${iso(2)} | sistemi-distribuiti | Orologi logici | 7/10 | nessuna | 60 min\n`);
-  fs.writeFileSync(path.join(dir, 'verifiche.md'), `## ${iso(2)} | sistemi-distribuiti | Parte 2 | sessione\nDomande: a cosa serve un orologio logico\nEsito: parziale\nLacune:\n- [ ] differenza tra orologi logici e vettoriali\n`);
+  fs.writeFileSync(path.join(dir, 'programma', 'sql.md'), '# SQL\nWrite queries with joins and windows.\n## Parte 1: Join\n### Settimana 1\n- [x] Inner joins (risorsa: [Guide](https://example.com/sql), 30 min)\n- [ ] Outer joins (risorsa: [Guide](https://example.com/sql2), 30 min)\n');
+  fs.writeFileSync(path.join(dir, 'programma', 'settimana.md'), '# Typical week\nRules of the tutor: not an area.\n');
+  fs.writeFileSync(path.join(dir, 'progressi.md'), `- ${iso(0)} | sistemi-distribuiti | Lecture on elections | 8/10 | nessuna | 50 min\n- ${iso(1)} | sql | Inner joins | ok | nessuna | 35 min\n- ${iso(2)} | sistemi-distribuiti | Logical clocks | 7/10 | nessuna | 60 min\n`);
+  fs.writeFileSync(path.join(dir, 'verifiche.md'), `## ${iso(2)} | sistemi-distribuiti | Parte 2 | sessione\nDomande: what a logical clock is for\nEsito: parziale\nLacune:\n- [ ] difference between logical and vector clocks\n`);
   fs.writeFileSync(path.join(dir, 'calendario.md'), '- sistemi-distribuiti | lun,mar,mer,gio,ven,sab,dom | 19:00 | 45\n');
   return dir;
 }
@@ -118,7 +118,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await ev('route().then(() => true)');
   await sleep(600);
   if (action) { await ev(action); await sleep(400); }
-  if (await ev('document.documentElement.scrollWidth > document.documentElement.clientWidth')) console.error('scroll orizzontale');
+  if (await ev('document.documentElement.scrollWidth > document.documentElement.clientWidth')) console.error('horizontal scroll');
   await ev("(() => { document.getElementById('nav').style.position = 'static'; document.body.style.padding = '0'; document.getElementById('main').style.paddingBottom = '16px'; return true; })()");
   const h = await ev('document.documentElement.scrollHeight');
   const r = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width: w, height: h, scale: 1 } });
@@ -127,7 +127,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     ch.kill('SIGKILL'); ws.close(); server.close();
     await gone; await sleep(300);
     fs.rmSync(dir, { recursive: true, force: true });
-    try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* resta in /tmp */ }
+    try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { /* stays in /tmp */ }
     process.exit(0);
   });
 })();

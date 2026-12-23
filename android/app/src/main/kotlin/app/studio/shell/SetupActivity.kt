@@ -12,7 +12,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import kotlin.concurrent.thread
 
-/** Primo avvio (e «Cambia indirizzo»): chiede l'indirizzo, lo controlla con una richiesta, lo salva. */
+/** First start (and «Change address»): asks for the address, checks it with a request, saves it. */
 class SetupActivity : AppCompatActivity() {
     private lateinit var input: EditText
     private lateinit var status: TextView
@@ -78,7 +78,7 @@ class SetupActivity : AppCompatActivity() {
         c.connectTimeout = 8000
         c.readTimeout = 8000
         c.requestMethod = "GET"
-        // qualunque risposta HTTP prova che il server c'è (la pagina di accesso può rispondere con un reindirizzamento)
+        // any HTTP answer proves the server is there (the login page may answer with a redirect)
         c.responseCode
         c.disconnect()
         true

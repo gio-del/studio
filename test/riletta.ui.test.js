@@ -1,5 +1,5 @@
 'use strict';
-// «Riletta» uguale su due browser (due contesti di Chromium, stessa sessione); le voci già in localStorage salgono sul server.
+// «Reread» the same on two browsers (two Chromium contexts, same session); entries already in localStorage go up to the server.
 const test = require('node:test');
 const assert = require('node:assert');
 const { spawn, execFileSync } = require('node:child_process');
@@ -13,7 +13,7 @@ const has = (b) => { try { execFileSync(b, ['--version'], { stdio: 'ignore', tim
 const CHROME = ['chromium', 'chromium-browser', 'google-chrome'].find(has);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-test('«Riletta» su un browser si vede sull’altro; le voci vecchie finiscono sul server', { skip: !CHROME && 'Chromium non installato', timeout: 120000 }, async (t) => {
+test('«Reread» on one browser shows on the other; old entries end up on the server', { skip: !CHROME && 'Chromium not installed', timeout: 120000 }, async (t) => {
   const dir = makeFixture();
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-ui-riletta-'));
   const state = path.join(tmp, 'state');
@@ -33,7 +33,7 @@ test('«Riletta» su un browser si vede sull’altro; le voci vecchie finiscono 
     const gone = new Promise((r) => chrome.once('exit', r));
     chrome.kill('SIGKILL'); await gone; server.close();
     fs.rmSync(dir, { recursive: true, force: true });
-    try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 20, retryDelay: 300 }); } catch { /* resta in /tmp */ }
+    try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 20, retryDelay: 300 }); } catch { /* stays in /tmp */ }
   });
   let version;
   for (let i = 0; i < 300 && !version; i++) { try { version = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json(); } catch { await sleep(200); } }
@@ -48,7 +48,7 @@ test('«Riletta» su un browser si vede sull’altro; le voci vecchie finiscono 
     return (method, params = {}) => new Promise((r) => { pending.set(++id, r); ws.send(JSON.stringify({ id, method, params })); });
   }
   const browser = await connect(version.webSocketDebuggerUrl);
-  // Un browser a sé (memoria separata), con la sessione data.
+  // A browser of its own (separate storage), with the given session.
   async function open(sid) {
     const { browserContextId } = await browser('Target.createBrowserContext');
     const { targetId } = await browser('Target.createTarget', { url: 'about:blank', browserContextId });
@@ -58,8 +58,8 @@ test('«Riletta» su un browser si vede sull’altro; le voci vecchie finiscono 
     await send('Page.enable');
     await send('Network.setCookie', { name: 'sid', value: sid, url: base, httpOnly: true });
     await send('Page.navigate', { url: base });
-    await waitFor('!!document.querySelector("section.hero")', 'Oggi');
-    return { ev, waitFor, reload: async () => { await ev('window.__old = 1; location.reload()'); await waitFor('!window.__old && !!document.querySelector("section.hero")', 'ricaricata'); } };
+    await waitFor('!!document.querySelector("section.hero")', 'Today');
+    return { ev, waitFor, reload: async () => { await ev('window.__old = 1; location.reload()'); await waitFor('!window.__old && !!document.querySelector("section.hero")', 'reloaded'); } };
   }
   const login = await fetch(`${base}/api/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ user: 'studio', password: 'segreto' }) });
   const sid = /sid=([0-9a-f]+)/.exec(login.headers.get('set-cookie'))[1];
@@ -73,9 +73,9 @@ test('«Riletta» su un browser si vede sull’altro; le voci vecchie finiscono 
   for (let i = 0; i < 50 && saved().length < 1; i++) await sleep(100);
   assert.deepStrictEqual(saved(), [`riletta:${names[0]}:1`]);
   await b.reload();
-  assert.strictEqual(await b.ev(titles), 2, 'letta anche sull’altro browser');
+  assert.strictEqual(await b.ev(titles), 2, 'read on the other browser too');
 
-  // una voce segnata prima, solo in questo browser: resta segnata, sale sul server e arriva all'altro
+  // an entry marked before, only in this browser: stays marked, goes up to the server and reaches the other
   await b.ev(`localStorage.setItem(${JSON.stringify(`riletta:${names[1]}:3`)}, '1')`);
   await b.reload();
   assert.strictEqual(await b.ev(titles), 1);

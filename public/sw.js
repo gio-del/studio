@@ -1,4 +1,4 @@
-// Guscio offline: solo i file statici dell'app. Le risposte /api/* non passano mai dalla cache (dati personali).
+// Offline shell: only the app's static files. /api/* answers never go through the cache (personal data).
 const CACHE = 'studio-guscio-v1';
 const SHELL = ['/', '/app.js', '/style.css', '/manifest.webmanifest', '/icon.svg', '/icon-180.png', '/icon-192.png', '/icon-512.png'];
 
@@ -12,10 +12,10 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return; // in rete, mai in cache
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return; // from the network, never cached
   const key = req.mode === 'navigate' ? '/' : url.pathname;
   if (req.mode !== 'navigate' && !SHELL.includes(url.pathname)) return;
-  // rete prima (dopo un deploy arrivano i file nuovi), ripiego sulla cache
+  // network first (after a deploy the new files arrive), fall back to the cache
   e.respondWith(fetch(req).then((r) => {
     if (r.ok && SHELL.includes(key)) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(key, copy)); }
     return r;

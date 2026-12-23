@@ -18,12 +18,12 @@ import org.junit.Test
 import java.io.File
 import java.io.FileOutputStream
 
-/** Controlla su emulatore (API 35, gesti e tre tasti) che la pagina stia fuori dalle barre di sistema. */
+/** Checks on an emulator (API 35, gestures and three buttons) that the page stays out of the system bars. */
 class InsetsTest {
     private val inst = InstrumentationRegistry.getInstrumentation()
 
     @Before fun setUp() {
-        // Un indirizzo valido ma irraggiungibile: basta il contenitore della WebView.
+        // A valid but unreachable address: the WebView container is enough.
         Settings(ApplicationProvider.getApplicationContext()).serverUrl = "https://studio.invalid/"
     }
 
@@ -72,10 +72,10 @@ class InsetsTest {
             val web = findWebView(a.window.decorView)!!
             val b = bounds(web)
             val screen = bounds(a.window.decorView)
-            assertTrue("alto ${b.top} < barra di stato ${bars.top}", b.top >= bars.top)
-            assertTrue("basso ${b.bottom} > ${screen.bottom - bars.bottom}", b.bottom <= screen.bottom - bars.bottom)
-            assertTrue("sinistra", b.left >= bars.left)
-            assertTrue("destra", b.right <= screen.right - bars.right)
+            assertTrue("top ${b.top} < status bar ${bars.top}", b.top >= bars.top)
+            assertTrue("bottom ${b.bottom} > ${screen.bottom - bars.bottom}", b.bottom <= screen.bottom - bars.bottom)
+            assertTrue("left", b.left >= bars.left)
+            assertTrue("right", b.right <= screen.right - bars.right)
             shot("webview")
         }
     }
@@ -94,9 +94,9 @@ class InsetsTest {
             val ime = insets(a).getInsets(WindowInsetsCompat.Type.ime())
             val field = bounds(findEdit(a.window.decorView)!!)
             val screen = bounds(a.window.decorView)
-            assertTrue("tastiera non aperta", ime.bottom > 0)
-            assertTrue("campo ${field.bottom} sotto la tastiera ${screen.bottom - ime.bottom}", field.bottom <= screen.bottom - ime.bottom)
-            shot("tastiera")
+            assertTrue("keyboard not open", ime.bottom > 0)
+            assertTrue("field ${field.bottom} below the keyboard ${screen.bottom - ime.bottom}", field.bottom <= screen.bottom - ime.bottom)
+            shot("keyboard")
         }
     }
 

@@ -12,7 +12,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** Widget della serie di giorni di studio: piccolo (fiamma e numero) o medio (anche la settimana), a seconda delle dimensioni. */
+/** Study day streak widget: small (flame and number) or medium (also the week), depending on the size. */
 class StreakWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         render(context, manager, ids)
@@ -27,7 +27,7 @@ class StreakWidgetProvider : AppWidgetProvider() {
         private const val MEDIUM_MIN_WIDTH_DP = 180
         private const val MEDIUM_MIN_HEIGHT_DP = 100
 
-        /** Aggiorna tutti i widget (all'apertura dell'app e dopo «Fatto»): scarica il dato in un thread e ridisegna. */
+        /** Updates all widgets (when the app opens and after «Done»): downloads the data in a thread and redraws. */
         fun requestUpdate(context: Context) {
             val app = context.applicationContext
             val ids = AppWidgetManager.getInstance(app).getAppWidgetIds(ComponentName(app, StreakWidgetProvider::class.java))
@@ -43,7 +43,7 @@ class StreakWidgetProvider : AppWidgetProvider() {
                     val manager = AppWidgetManager.getInstance(app)
                     render(app, manager, manager.getAppWidgetIds(ComponentName(app, StreakWidgetProvider::class.java)))
                 } catch (e: Exception) {
-                    // il widget non deve mai far cadere l'app: resta l'ultimo valore
+                    // the widget must never crash the app: the last value stays
                 } finally {
                     pending?.finish()
                 }
@@ -91,7 +91,7 @@ class StreakWidgetProvider : AppWidgetProvider() {
             rv.setTextViewText(R.id.count, d.streak.toString())
             rv.setTextColor(R.id.count, numColor)
             val unit = context.getString(if (d.streak == 1) R.string.widget_unit_one else R.string.widget_unit)
-            val hour = staleAt?.let { SimpleDateFormat("HH:mm", Locale.ITALY).format(Date(it)) }
+            val hour = staleAt?.let { SimpleDateFormat("HH:mm", Locale.UK).format(Date(it)) }
             rv.setTextViewText(R.id.unit, if (hour != null) unit + "\n" + context.getString(R.string.widget_stale, hour) else unit)
             rv.setTextColor(R.id.unit, unitColor)
             val flameCd = context.getString(if (flameOn) R.string.widget_cd_flame_on else R.string.widget_cd_flame_off)
@@ -118,12 +118,12 @@ class StreakWidgetProvider : AppWidgetProvider() {
                 rv.setTextColor(id, if (cell.state == DayState.STUDIO && staleAt == null) context.getColor(R.color.widget_cell_study_text) else numColor)
                 val name = context.getString(when (cell.state) { DayState.STUDIO -> R.string.state_studio; DayState.RIPOSO -> R.string.state_riposo; DayState.VUOTO -> R.string.state_vuoto })
                 val label = if (cell.today) name + " " + context.getString(R.string.today_suffix) else name
-                rv.setContentDescription(id, context.getString(R.string.widget_cd_day, GIORNI[i], if (cell.dayOfMonth > 0) cell.dayOfMonth.toString() else "", label).replace("  ", " "))
+                rv.setContentDescription(id, context.getString(R.string.widget_cd_day, DAY_NAMES[i], if (cell.dayOfMonth > 0) cell.dayOfMonth.toString() else "", label).replace("  ", " "))
             }
         }
 
         private val DAY_IDS = intArrayOf(R.id.d0, R.id.d1, R.id.d2, R.id.d3, R.id.d4, R.id.d5, R.id.d6)
-        private val SIGLE = arrayOf("L", "M", "M", "G", "V", "S", "D")
-        private val GIORNI = arrayOf("lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica")
+        private val SIGLE = arrayOf("M", "T", "W", "T", "F", "S", "S")
+        private val DAY_NAMES = arrayOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
     }
 }

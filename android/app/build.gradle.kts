@@ -16,7 +16,7 @@ android {
         versionName = System.getenv("ANDROID_VERSION_NAME") ?: "0.1"
     }
 
-    // Firma solo se il workflow di release fornisce la chiave (mai nel repo).
+    // Signed only if the release workflow provides the key (never in the repo).
     val keystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
     signingConfigs {
         if (keystorePath != null) {

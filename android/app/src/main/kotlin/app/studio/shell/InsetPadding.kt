@@ -7,7 +7,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 
-/** Spazi (sinistra, alto, destra, basso) da dare a un contenitore perché non finisca sotto le barre di sistema. */
+/** Space (left, top, right, bottom) to give a container so that it does not end up under the system bars. */
 object InsetPadding {
     fun compute(
         left: Int, top: Int, right: Int, bottom: Int,
@@ -21,8 +21,8 @@ object InsetPadding {
     )
 
     /**
-     * Android 15 disegna l'app sotto le barre di sistema e la tastiera: la pagina resta nello
-     * spazio libero (si toglie solo la parte delle barre che la vista copre davvero).
+     * Android 15 draws the app under the system bars and the keyboard: the page stays in the
+     * free space (only the part of the bars that the view really covers is removed).
      */
     fun install(activity: Activity, view: View) {
         val night = (activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==

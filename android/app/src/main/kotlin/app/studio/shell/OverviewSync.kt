@@ -5,13 +5,13 @@ import android.webkit.CookieManager
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** Unica lettura di GET /api/overview (cookie di sessione della WebView): la usano il widget e il promemoria, il dato sta in WidgetStore. */
+/** The only read of GET /api/overview (WebView session cookie): used by the widget and the reminder, the data is in WidgetStore. */
 object OverviewSync {
     private const val MAX_BODY = 512 * 1024
-    /** Un dato letto da meno di tanto non si rilegge (widget e promemoria non fanno due richieste per lo stesso dato). */
+    /** Data read less than this long ago is not read again (widget and reminder do not make two requests for the same data). */
     const val FRESH_MS = 5L * 60 * 1000
 
-    /** Qualunque errore: si segna il fallimento e resta l'ultimo dato. */
+    /** Any error: the failure is recorded and the last data stays. */
     fun fetchAndStore(context: Context) {
         val store = WidgetStore(context)
         val base = Settings(context).serverUrl
@@ -36,7 +36,7 @@ object OverviewSync {
         }
     }
 
-    /** Rilegge solo se l'ultimo dato è più vecchio di FRESH_MS. */
+    /** Reads again only if the last data is older than FRESH_MS. */
     fun fetchIfStale(context: Context) {
         val store = WidgetStore(context)
         val age = System.currentTimeMillis() - store.fetchedAt

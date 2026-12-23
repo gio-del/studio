@@ -1,5 +1,5 @@
 'use strict';
-// Cartella di dati finti, nel formato di docs/formato.md, con un po' di roba ostile.
+// Folder of fake data, in the format of docs/formato.md, with some hostile content.
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -62,7 +62,7 @@ Esito: ok
 testo libero strano
 `;
 
-// Un'area con un passo «Dal telefono» con domande, uno senza blocco e uno «PC» con blocco (che non conta).
+// An area with an «On the phone» step with questions, one without a block and a «PC» one with a block (which does not count).
 const CHECKS = `## Parte 1, Settimana 1, Passo al telefono
 ### Ingresso
 Domanda: Lo sai?

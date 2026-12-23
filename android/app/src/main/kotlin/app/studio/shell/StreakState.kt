@@ -3,18 +3,18 @@ package app.studio.shell
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Stato di un giorno della settimana, come nel widget dentro l'app web. */
+/** State of a weekday, as in the widget inside the web app. */
 enum class DayState { STUDIO, RIPOSO, VUOTO }
 
 data class DayCell(val state: DayState, val today: Boolean, val dayOfMonth: Int)
 
 data class StreakData(val streak: Int, val todayDone: Boolean, val days: List<DayCell>)
 
-/** Legge la risposta di /api/overview senza mai lanciare: campi mancanti o di tipo sbagliato prendono un valore neutro. */
+/** Reads the /api/overview response without ever throwing: missing or wrongly typed fields get a neutral value. */
 object StreakParser {
     private const val MAX_STREAK = 100_000
 
-    /** null se il testo non è un oggetto JSON o non contiene né `streak` né `streakWeek` (per esempio una pagina d'errore). */
+    /** null if the text is not a JSON object or has neither `streak` nor `streakWeek` (for example an error page). */
     fun parse(text: String?): StreakData? {
         if (text.isNullOrBlank()) return null
         val root = try { JSONObject(text) } catch (e: Exception) { return null }
@@ -45,12 +45,12 @@ object StreakParser {
     }
 }
 
-/** Cosa mostra il widget. */
+/** What the widget shows. */
 sealed class WidgetView {
     object NoData : WidgetView()
-    /** Dato recente: fiamma accesa se oggi c'è già una sessione. */
+    /** Recent data: flame lit if there is already a session today. */
     data class Fresh(val data: StreakData, val flameOn: Boolean) : WidgetView()
-    /** Dato vecchio o ultimo aggiornamento fallito: grigio, con l'ora dell'ultimo dato. */
+    /** Old data or last update failed: grey, with the time of the last data. */
     data class Stale(val data: StreakData, val fetchedAt: Long) : WidgetView()
 }
 

@@ -2,7 +2,7 @@ package app.studio.shell
 
 import android.content.Context
 
-/** Ultimo dato di /api/overview, l'ora in cui è stato letto e l'esito dell'ultimo tentativo. */
+/** Last data from /api/overview, the time it was read and the outcome of the last attempt. */
 class WidgetStore(context: Context) {
     private val prefs = context.getSharedPreferences("studio_widget", Context.MODE_PRIVATE)
     val json: String? get() = prefs.getString("json", null)

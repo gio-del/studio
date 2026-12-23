@@ -1,40 +1,52 @@
 # studio
 
-Il programma di studio nel browser, pensato per il telefono, che si installa nella schermata Home come un'app (tema chiaro e scuro). Le pagine:
+The study program in the browser, designed for the phone, installable on the Home screen like an app (light and dark theme). The pages:
 
-- **Oggi**: il prossimo passo (da 15, 30 o 60 minuti), le ore della settimana contro l'obiettivo, la serie di giorni di studio, le schede da rileggere e gli avvisi (parte pronta per la verifica, file del tutor fermi).
-- **Programma per area**: parti e settimane con i passi; ogni passo ha le stesse azioni (risorsa, «Fatto» con i minuti e, se vuoi, facile, giusto o difficile, nota in Obsidian, domanda al tutor).
-- **Ripasso e Schede**: le lacune da ripassare e le schede di ripasso, con «Mettiti alla prova».
-- **Andamento e Statistiche**: sessioni, verifiche, record di serie e di settimana, tempo reale contro stimato.
-- **Calendario**: la settimana, con le precedenti e la prossima.
-- **Obiettivi**: il perché dello studio, da `obiettivi.md`.
-- **Cerca**: passi, lacune, note, schede e storico di sessioni e verifiche.
-- **Segnalazioni**: quelle aperte, i «fatto» in attesa del tutor e il modulo «Segnala un problema».
-- **Altro**: le risorse e «Come funziona».
+- **Today**: the next step (of 15, 30 or 60 minutes), the hours of the week against the goal, the study day streak, the cards to reread and the notices (part ready for its test, tutor files not changing).
+- **Program by area**: parts and weeks with their steps; every step has the same actions (resource, «Done» with the minutes and, if you like, easy, just right or hard, note in Obsidian, question to the tutor).
+- **Review and Cards**: the gaps to go over again and the review cards, with «Test yourself».
+- **Progress and Statistics**: sessions, tests, streak and week records, actual against estimated time.
+- **Calendar**: the week, with the previous ones and the next one.
+- **Goals**: why you study, from `obiettivi.md`.
+- **Search**: steps, gaps, notes, cards and the history of sessions and tests.
+- **Reports**: the open ones, the «done» steps waiting for the tutor and the «Report a problem» form.
+- **More**: the resources and «How it works».
 
-Il dettaglio di ogni funzione e il formato dei file sono in `docs/formato.md`.
+The details of every feature and the format of the files are in `docs/formato.md` (in Italian).
 
-    STUDIO_DIR=/percorso/dati AUTH_PASSWORD_FILE=/percorso/password PORT=8080 node server.js
+    STUDIO_DIR=/path/to/data AUTH_PASSWORD_FILE=/path/to/password PORT=8080 node server.js
 
-Variabili: `STUDIO_DIR` (cartella dei dati, obbligatoria), `AUTH_PASSWORD` o `AUTH_PASSWORD_FILE`, `AUTH_USER` (default `studio`), `STATE_DIR` (facoltativa: cartella dove salvare le sessioni di accesso in `sessions.json`, solo l'hash SHA-256 dei token, permessi 0600, così restano valide dopo un riavvio, e in `riletta.json`, permessi 0600, le schede segnate «Riletta», uguali su tutti i dispositivi; mettila fuori da `STUDIO_DIR`, che può essere scritta da altri; senza, le sessioni stanno solo in memoria), `STUDIO_SESSION_URL` e `STUDIO_SESSION_NAME` (facoltative: dove aprire la sessione del tutor, o solo il suo nome), `STUDIO_SESSION_URL_FILE` (facoltativa, per un indirizzo che cambia a ogni riavvio: un file con una sola riga, l'indirizzo `https://` attuale, scritto da chi ospita l'app e riletto a ogni richiesta; se manca, è vuoto o non valido vale `STUDIO_SESSION_URL`; mettilo fuori da `STUDIO_DIR`, che può essere scritta da altri), `STUDIO_NOTICES_FILE` (facoltativa: avvisi di chi ospita l'app, in cima a «Oggi»; vedi sotto), `STUDIO_GOAL_HOURS` (obiettivo di ore a settimana, intero o mezze ore da 1 a 40, default 7; un valore non valido dà il default), `LISTEN_HOST` (default `127.0.0.1`), `PORT` (default 8080). Formato dei file: `docs/formato.md`.
+Variables:
 
-### Avvisi di chi ospita l'app
+- `STUDIO_DIR`: data folder, required.
+- `AUTH_PASSWORD` or `AUTH_PASSWORD_FILE`; `AUTH_USER` (default `studio`).
+- `STATE_DIR` (optional): folder for the login sessions (`sessions.json`, only the SHA-256 hash of the tokens, permissions 0600, so they survive a restart) and for the cards marked «Reread» (`riletta.json`, permissions 0600, the same on all devices). Put it outside `STUDIO_DIR`, which others may write to. Without it, sessions are kept in memory only.
+- `STUDIO_SESSION_URL` and `STUDIO_SESSION_NAME` (optional): where to open the tutor session, or just its name.
+- `STUDIO_SESSION_URL_FILE` (optional, for an address that changes at every restart): a one-line file with the current `https://` address, written by whoever hosts the app and reread on every request; if it is missing, empty or invalid, `STUDIO_SESSION_URL` applies. Put it outside `STUDIO_DIR`.
+- `STUDIO_NOTICES_FILE` (optional): notices of whoever hosts the app, at the top of «Today»; see below.
+- `STUDIO_GOAL_HOURS`: weekly goal in hours, whole or half hours from 1 to 40, default 7; an invalid value gives the default.
+- `LISTEN_HOST` (default `127.0.0.1`), `PORT` (default 8080).
 
-`STUDIO_NOTICES_FILE` è un file JSON scritto da chi ospita l'app per ciò che l'app non può calcolare da sola. Mettilo fuori da `STUDIO_DIR`, che può essere scritta da altri.
+File format: `docs/formato.md`.
 
-    {"notices":[{"id":"sync","text":"La sincronizzazione è ferma","since":"2026-12-22T14:30Z"}]}
+### Notices of whoever hosts the app
 
-`since` è in UTC (`AAAA-MM-GGTHH:MMZ`). Si mostrano al massimo 5 avvisi, il testo come solo testo e tagliato a 300 caratteri; una voce incompleta o non valida (`id` da 1 a 100 caratteri) è scartata. Se il file manca, non si legge, non è JSON o supera 64 KiB non c'è nessun avviso. Il server lo rilegge al più ogni 5 secondi: per toglierne uno, toglilo dal file. `/api/overview` li espone in `notices`.
+`STUDIO_NOTICES_FILE` is a JSON file written by whoever hosts the app for what the app cannot work out on its own. Put it outside `STUDIO_DIR`, which others may write to.
 
-## App Android
+    {"notices":[{"id":"sync","text":"Sync has stopped","since":"2026-12-22T14:30Z"}]}
 
-`android/` contiene un guscio Android (Kotlin, solo AndroidX): l'APK mostra l'app web di studio a schermo intero, senza rifarla.
+`since` is in UTC (`AAAA-MM-GGTHH:MMZ`, that is year-month-day and time). At most 5 notices are shown, the text as plain text and truncated at 300 characters; an incomplete or invalid entry (`id` from 1 to 100 characters) is discarded. If the file is missing, unreadable, not JSON or larger than 64 KiB there is no notice. The server rereads it at most every 5 seconds: to remove one, remove it from the file. `/api/overview` exposes them in `notices`.
 
-- **Scaricare l'APK**: dalla pagina Release del repo su GitHub, file `studio.apk` del tag `android-v*` più recente. Per pubblicarne uno: `git tag android-vX.Y && git push origin android-vX.Y`. Il workflow `android-release` firma l'APK con la chiave nei segreti del repo `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` (mai nel repo; creare la chiave con `keytool -genkeypair -keystore release.jks -alias studio -keyalg RSA -keysize 2048 -validity 10000` e il segreto con `base64 -w0 release.jks`). Nelle PR che toccano `android/` si costruisce l'APK di debug.
-- **Primo avvio**: l'app chiede l'indirizzo del server (solo `https://`), lo controlla con una richiesta e lo salva. L'accesso si fa con la pagina di accesso web e resta dopo il riavvio.
-- **Cambiare indirizzo**: menu dell'app, «Cambia indirizzo».
-- I link alle pagine dello stesso indirizzo restano nell'app; gli altri (`obsidian://`, `mailto:`, siti esterni) si aprono con l'app di sistema. Senza rete compare una pagina con «Riprova».
-- **Widget della serie**: dopo aver aperto l'app e fatto l'accesso almeno una volta, tieni premuto sulla Home, scegli «Widget», cerca «Studio» e trascina «Serie di studio». È ridimensionabile: piccolo (2x1, fiamma e numero dei giorni di fila) e medio (4x2, con i 7 giorni della settimana: studio, riposo, vuoto, oggi evidenziato). La fiamma è accesa se oggi c'è già una sessione. Legge `/api/overview` con il cookie di sessione dell'app (nessun nuovo segreto) ogni 30 minuti, quando apri l'app e poco dopo un «Fatto». Senza rete o sessione mostra l'ultimo valore in grigio con l'ora; senza mai un dato, «Apri studio per accedere». Un tocco apre l'app su «Oggi».
-- **Promemoria**: spento di default. Menu dell'app, «Promemoria»: alla prima attivazione Android chiede il permesso per le notifiche (con l'opzione spenta l'app non chiede permessi e non programma nulla). Acceso, all'ora di una voce di `calendario.md` di oggi arriva «Studio: Area, 30 min» e un tocco apre l'app su «Oggi». Non arriva se oggi è riposo, se manca la voce o se i minuti fatti hanno già raggiunto quelli in calendario («Fatto per oggi»). Usa WorkManager (nessuna sveglia esatta, nessun permesso speciale): l'ora può slittare di qualche minuto, e fino a 20 minuti se il telefono è in risparmio energetico. Legge `todayPlan` di `/api/overview`, lo stesso dato del widget (una sola richiesta, ripetuta al massimo ogni 5 minuti), senza servizi esterni né nuovi segreti. Si spegne dallo stesso menu.
-- **Barre di sistema (Android 15)**: la pagina sta sotto la barra di stato e sopra la barra dei gesti o dei tasti, e la tastiera non copre i campi. Il job `insets` di `android.yml` lo prova su un emulatore API 35 (gesti e tre tasti, tema chiaro e scuro) e salva gli screenshot negli artefatti. Chi installa non deve fare nulla: basta la nuova Release `android-v*`.
-`./ci` salta la parte Android se manca l'SDK (lo scrive); la build gira in GitHub Actions e `ci-ok` la richiede solo se la PR tocca `android/` o i suoi workflow.
+## Android app
+
+`android/` contains an Android shell (Kotlin, AndroidX only): the APK shows the study web app full screen, without rebuilding it.
+
+- **Downloading the APK**: from the Releases page of the repo on GitHub, file `studio.apk` of the latest `android-v*` tag. To publish one: `git tag android-vX.Y && git push origin android-vX.Y`. The `android-release` workflow signs the APK with the key in the repo secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` (never in the repo; create the key with `keytool -genkeypair -keystore release.jks -alias studio -keyalg RSA -keysize 2048 -validity 10000` and the secret with `base64 -w0 release.jks`). PRs that touch `android/` build the debug APK.
+- **First start**: the app asks for the server address (`https://` only), checks it with a request and saves it. You log in with the web login page and stay logged in after a restart.
+- **Changing the address**: app menu, «Change address».
+- Links to pages of the same address stay in the app; the others (`obsidian://`, `mailto:`, external sites) open with the system app. Without network a page with «Try again» appears.
+- **Streak widget**: after opening the app and logging in at least once, long-press the Home screen, choose «Widgets», look for «Studio» and drag «Study streak». It is resizable: small (2x1, flame and number of days in a row) and medium (4x2, with the 7 days of the week: study, rest, empty, today highlighted). The flame is lit if there is already a session today. It reads `/api/overview` with the app's session cookie (no new secret) every 30 minutes, when you open the app and shortly after a «Done». Without network or session it shows the last value in grey with the time; with no data ever, «Open studio to log in». A tap opens the app on «Today».
+- **Reminder**: off by default. App menu, «Reminder»: the first time you turn it on Android asks for the notification permission (with the option off the app asks for no permission and schedules nothing). When on, at the time of a `calendario.md` entry of today you get «Studio: Area, 30 min» and a tap opens the app on «Today». It does not arrive if today is rest, if there is no entry or if the minutes done have already reached those in the calendar («Done for today»). It uses WorkManager (no exact alarm, no special permission): the time may slip by a few minutes, and up to 20 minutes if the phone is saving battery. It reads `todayPlan` from `/api/overview`, the same data as the widget (a single request, repeated at most every 5 minutes), with no external services or new secrets. You turn it off from the same menu.
+- **System bars (Android 15)**: the page stays below the status bar and above the gesture or button bar, and the keyboard does not cover the fields. The `insets` job of `android.yml` checks it on an API 35 emulator (gestures and three buttons, light and dark theme) and saves the screenshots in the artifacts. Whoever installs it has nothing to do: the new `android-v*` Release is enough.
+
+`./ci` skips the Android part if the SDK is missing (and says so); the build runs in GitHub Actions and `ci-ok` requires it only if the PR touches `android/` or its workflows.

@@ -1,6 +1,6 @@
 'use strict';
-// I colori stanno solo nelle variabili di public/style.css: qui si controlla che ogni coppia testo/sfondo usata
-// dalle pagine abbia contrasto >= 4.5:1, in tema chiaro e in tema scuro.
+// Colours are only in the variables of public/style.css: here every text/background pair used
+// by the pages is checked for contrast >= 4.5:1, in light and dark theme.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -20,7 +20,7 @@ const PAIRS = [['ink', 'bg'], ['ink', 'surface'], ['ink', 'surface-2'], ['muted'
   ['ok', 'ok-soft'], ['ok', 'surface'], ['warn', 'warn-soft'], ['ko', 'ko-soft'], ['ko', 'surface'], ['ko', 'bg'], ['bg', 'ink']];
 
 for (const [name, theme] of [['chiaro', light], ['scuro', dark]]) {
-  test('contrasto >= 4.5:1, tema ' + name, () => {
+  test('contrast >= 4.5:1, theme ' + name, () => {
     for (const [fg, bg] of PAIRS) {
       assert.ok(theme[fg] && theme[bg], 'variabile mancante: ' + fg + ' o ' + bg);
       const r = ratio(theme[fg], theme[bg]);
@@ -29,14 +29,14 @@ for (const [name, theme] of [['chiaro', light], ['scuro', dark]]) {
   });
 }
 
-test('bordo dei pulsanti secondari visibile: >= 3:1 su ogni sfondo, chiaro e scuro', () => {
+test('secondary button border visible: >= 3:1 on every background, light and dark', () => {
   for (const theme of [light, dark]) for (const bg of ['bg', 'surface', 'surface-2']) {
     const r = ratio(theme.edge, theme[bg]);
     assert.ok(r >= 3, 'edge su ' + bg + ': ' + r.toFixed(2));
   }
 });
 
-test('nessun colore fuori dalle variabili', () => {
+test('no colour outside the variables', () => {
   const body = css.replace(/:root\s*\{[^}]*\}/g, '');
   assert.deepStrictEqual(body.match(/#[0-9a-fA-F]{3,8}\b/g) || [], []);
 });
