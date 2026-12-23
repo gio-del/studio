@@ -1056,7 +1056,7 @@ function leetcodeWeeks(main, s) {
   main.append(h('h2', null, 'LeetCode, exercises per week'), h('p', { class: 'small muted' }, updatedLine(s.updated)));
   const card = h('section', { class: 'card weeks lc', 'aria-label': 'LeetCode exercises per week' });
   s.weeks.forEach((w, i) => {
-    card.append(h('div', { class: 'wrow' }, h('span', { class: 'wl' }, `from ${rangeLabel(w.start)}`),
+    card.append(h('div', { class: 'wrow' }, h('span', { class: 'wl' }, rangeLabel(w.start)),
       h('div', { class: 'bar', 'aria-hidden': 'true' }, fillSpan(Math.round((100 * (counts[i] || 0)) / max))), h('span', { class: 'count' }, String(counts[i] || 0))));
   });
   main.append(card, h('p', { class: 'small muted' }, total ? `${plural(total, 'exercise', 'exercises')} in the last 8 weeks.` : 'No exercises in the last 8 weeks.'),

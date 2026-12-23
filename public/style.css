@@ -266,6 +266,7 @@ form.report .row-btn { display: flex; gap: var(--s2); }
 .cal-week .cal-week-line { font-weight: 600; }
 .cal-day h2 { margin: 0; }
 .cal-day .top { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); margin-bottom: var(--s2); }
+.cal-time, .cal-day .chip { white-space: nowrap; flex: none; }
 .cal-day.is-today { border-color: var(--primary); background: var(--primary-soft); }
 .cal-items { list-style: none; margin: 0 0 var(--s2); padding: 0; }
 .cal-items li { display: flex; align-items: center; gap: var(--s3); min-height: 44px; }
