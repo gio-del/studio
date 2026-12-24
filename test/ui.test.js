@@ -574,7 +574,7 @@ test('interface: login, pages, phone, repeated taps, XSS, report', { skip: !CHRO
   assert.strictEqual(await ev(gundo + '.getBoundingClientRect().height >= 43.5'), true);
   await ev('(() => { const b = ' + gundo + '; b.click(); b.click(); b.click(); })()');
   await waitFor('document.querySelectorAll("main .open section.card").length === 2', 'gap to review again');
-  assert.strictEqual(fs.readFileSync(path.join(dir, 'segnalazioni.md'), 'utf8').split('\n').filter((l) => /\| ripassata \|/.test(l)).length, 0);
+  assert.strictEqual(fs.readFileSync(path.join(dir, 'segnalazioni.md'), 'utf8').split('\n').filter((l) => /\| reviewed \|/.test(l)).length, 0);
   assert.strictEqual(await ev('document.querySelector("#nav .badge").textContent'), '2');
   await ev('[...document.querySelectorAll("main .open section.card")].find((c) => /ricorsione/.test(c.textContent)).querySelector("button").click()');
   await waitFor('document.querySelectorAll("main .waiting section.card").length === 1 && /ricorsione/.test(document.querySelector("main .waiting section.card").textContent)', 'gap waiting again');
@@ -626,7 +626,7 @@ test('interface: login, pages, phone, repeated taps, XSS, report', { skip: !CHRO
     await waitFor('document.querySelectorAll(".turn section.card").length === ' + (i < 2 ? 1 : 0) + ' && (' + (i < 2) + ' ? /Gap ' + (i + 2) + ' of 3/.test(document.querySelector(".turn").textContent) : !!document.querySelector(".turn .summary"))', 'Reviewed ' + i);
   }
   assert.match(await ev('document.querySelector(".turn .summary").textContent'), /Reviewed 3 of 3/);
-  const added = fs.readFileSync(path.join(dir, 'segnalazioni.md'), 'utf8').split('\n').filter((l) => /\| ripassata \|/.test(l));
+  const added = fs.readFileSync(path.join(dir, 'segnalazioni.md'), 'utf8').split('\n').filter((l) => /\| reviewed \|/.test(l));
   assert.strictEqual(added.length, 4, 'one line per gap (one already waiting), never double');
   assert.strictEqual(new Set(added).size, 4);
   await ev('document.querySelector(".turn [data-act=fine]").click()');
