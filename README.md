@@ -20,7 +20,7 @@ Variables:
 
 - `STUDIO_DIR`: data folder, required.
 - `AUTH_PASSWORD` or `AUTH_PASSWORD_FILE`; `AUTH_USER` (default `studio`).
-- `STATE_DIR` (optional): folder for the login sessions (`sessions.json`, only the SHA-256 hash of the tokens, permissions 0600, so they survive a restart) and for the cards marked «Reread» (`riletta.json`, permissions 0600, the same on all devices). Put it outside `STUDIO_DIR`, which others may write to. Without it, sessions are kept in memory only.
+- `STATE_DIR` (optional): folder for the login sessions (`sessions.json`, only an HMAC-SHA-256 of each token, keyed with the user and password, permissions 0600, so they survive a restart; changing either credential ends all sessions) and for the cards marked «Reread» (`riletta.json`, permissions 0600, the same on all devices). Put it outside `STUDIO_DIR`, which others may write to. Without it, sessions are kept in memory only.
 - `STUDIO_SESSION_URL` and `STUDIO_SESSION_NAME` (optional): where to open the tutor session, or just its name.
 - `STUDIO_SESSION_URL_FILE` (optional, for an address that changes at every restart): a one-line file with the current `https://` address, written by whoever hosts the app and reread on every request; if it is missing, empty or invalid, `STUDIO_SESSION_URL` applies. Put it outside `STUDIO_DIR`.
 - `STUDIO_NOTICES_FILE` (optional): notices of whoever hosts the app, at the top of «Today»; see below.
