@@ -146,7 +146,7 @@ test('report: writes a single line, reads it back, rejects the rest', async (t) 
   const file = fs.readFileSync(path.join(dir, 'segnalazioni.md'), 'utf8');
   assert.strictEqual(file.split('\n').filter(Boolean).length, 2);
   assert.match(file, /^- 2026-11-09 12:05 \| algoritmi \| manca \| serve la ricorsione \/ davvero\n/);
-  assert.match(file, /\| rifare \| \[passo: Parte 1, Settimana 1, Array e stringhe\] poco chiaro\n$/);
+  assert.match(file, /\| redo \| \[step: Part 1, Week 1, Array e stringhe\] poco chiaro\n$/);
   const fb = await (await call('GET', '/api/feedback', null, c)).json();
   assert.strictEqual(fb.open.length, 2);
   assert.strictEqual(fb.open[0].type, 'manca');
@@ -349,7 +349,7 @@ test('fatto: one line with the minutes, never double, invalid minutes and steps 
   assert.strictEqual(again.already, true, 'same step still open: does not write again');
   const file = fs.readFileSync(path.join(dir, 'segnalazioni.md'), 'utf8');
   assert.strictEqual(file.split('\n').filter(Boolean).length, 1);
-  assert.strictEqual(file, '- 2026-11-09 12:05 | algoritmi | fatto | [passo: Parte 1, Settimana 1, Array e stringhe] 45 min\n');
+  assert.strictEqual(file, '- 2026-11-09 12:05 | algoritmi | done | [step: Part 1, Week 1, Array e stringhe] 45 min\n');
   const a = await (await call('GET', '/api/area/algoritmi', null, c)).json();
   assert.strictEqual(a.parts[0].weeks[0].steps[1].pending, 45);
   assert.strictEqual(a.parts[0].weeks[0].steps[2].pending, undefined);
@@ -372,7 +372,7 @@ test('fatto: parallel requests on the same step write one line; hostile step tex
   await Promise.all(Array.from({ length: 8 }, () => call('POST', '/api/fatto', { area: 'algoritmi', step, minutes: 20 }, c)));
   const lines = fs.readFileSync(path.join(dir, 'segnalazioni.md'), 'utf8').split('\n').filter(Boolean);
   assert.strictEqual(lines.length, 1);
-  assert.match(lines[0], /\| fatto \| \[passo: Parte 1, Settimana 1, Passo <script>alert\(1\)<\/script>\] 20 min$/);
+  assert.match(lines[0], /\| done \| \[step: Part 1, Week 1, Passo <script>alert\(1\)<\/script>\] 20 min$/);
 });
 
 test('undo: removes only the fatto or ripassata line, gone if it is no longer there, the other lines identical', async (t) => {
@@ -405,7 +405,7 @@ test('undo: removes only the fatto or ripassata line, gone if it is no longer th
   await call('POST', '/api/annulla', { area: 'algoritmi', type: 'fatto', step }, c);
   assert.strictEqual((await (await call('GET', '/api/area/algoritmi', null, c)).json()).parts[0].weeks[0].steps[1].pending, undefined);
   assert.strictEqual((await (await call('POST', '/api/fatto', { area: 'algoritmi', step, minutes: 20 }, c)).json()).already, false);
-  assert.match(fs.readFileSync(f, 'utf8'), /\| fatto \| \[passo: Parte 1, Settimana 1, Array e stringhe\] 20 min\n$/);
+  assert.match(fs.readFileSync(f, 'utf8'), /\| done \| \[step: Part 1, Week 1, Array e stringhe\] 20 min\n$/);
 });
 
 test('undo: removes a manca/rifare/risorsa/altro report, a single line, gone, other lines intact', async (t) => {
@@ -454,7 +454,7 @@ test('ripassata: only existing gaps, a single line, the gap moves to waiting for
   assert.strictEqual((await (await call('POST', '/api/segnala', g, c)).json()).already, true, 'second tap: no double line');
   await Promise.all(Array.from({ length: 6 }, () => call('POST', '/api/segnala', g, c)));
   const file = fs.readFileSync(path.join(dir, 'segnalazioni.md'), 'utf8');
-  assert.strictEqual(file, '- 2026-11-09 12:05 | algoritmi | ripassata | [lacuna: hash map e collisioni]\n');
+  assert.strictEqual(file, '- 2026-11-09 12:05 | algoritmi | reviewed | [gap: hash map e collisioni]\n');
   const after = await get('/api/lacune');
   assert.deepStrictEqual(after.gaps.map((x) => x.text), ['ricorsione <script>alert(1)</script>']);
   assert.deepStrictEqual(after.waiting.map((x) => x.text), ['hash map e collisioni']);
@@ -763,7 +763,7 @@ test('area: one goal line, the rest apart; next step after those to be checked; 
   const note = a.parts[0].weeks[0].steps[1].note;
   assert.deepStrictEqual(note, { path: 'Studio/Note/algoritmi/Array e stringhe.md', exists: false,
     openUrl: 'obsidian://open?vault=Il%20mio%20vault&file=Studio%2FNote%2Falgoritmi%2FArray%20e%20stringhe',
-    newUrl: 'obsidian://new?vault=Il%20mio%20vault&file=Studio%2FNote%2Falgoritmi%2FArray%20e%20stringhe&content=' + encodeURIComponent('# Array e stringhe\n\n## Cosa ho capito\n\n## Dubbi\n\n## Da rivedere\n') });
+    newUrl: 'obsidian://new?vault=Il%20mio%20vault&file=Studio%2FNote%2Falgoritmi%2FArray%20e%20stringhe&content=' + encodeURIComponent('# Array e stringhe\n\n## What I understood\n\n## Doubts\n\n## To review\n') });
   const evil = a.parts[0].weeks[0].steps[2].note.path;
   assert.doesNotMatch(evil.slice('Studio/Note/algoritmi/'.length, -3), /[\\/:*?"<>|#^[\]]/);
   assert.deepStrictEqual((await get('/api/overview')).areas[0].next.note, note, 'the note of today\'s step reaches «Today» too');

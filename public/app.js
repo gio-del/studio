@@ -177,9 +177,9 @@ function outcomeClass(text) {
   const t = String(text || '').toLowerCase();
   const m = /(\d+(?:[.,]\d+)?)\s*\/\s*10\b/.exec(t);
   const vote = m ? parseFloat(m[1].replace(',', '.')) : null;
-  if (/non superat|insuff|fallit|da rifare/.test(t) || (vote !== null && vote < 5)) return 'ko';
-  if (/parzial|incert|ripass/.test(t) || (vote !== null && vote < 7)) return 'warn';
-  if (/superat|\bok\b|bene|ottim|buon/.test(t) || vote !== null) return 'ok';
+  if (/non superat|not passed|insuff|fallit|\bfail|da rifare/.test(t) || (vote !== null && vote < 5)) return 'ko';
+  if (/parzial|partial|incert|unsure|ripass/.test(t) || (vote !== null && vote < 7)) return 'warn';
+  if (/superat|\bpassed\b|\bok\b|bene|ottim|buon|\bgood\b/.test(t) || vote !== null) return 'ok';
   return '';
 }
 function outcome(text) {

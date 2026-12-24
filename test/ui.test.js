@@ -371,7 +371,7 @@ test('interface: login, pages, phone, repeated taps, XSS, report', { skip: !CHRO
   await waitFor('!document.querySelector("#toast").hidden', 'confirmation');
   const lines = fs.readFileSync(path.join(dir, 'segnalazioni.md'), 'utf8').split('\n').filter(Boolean);
   assert.strictEqual(lines.length, 1, 'three taps on Send, one line');
-  assert.match(lines[0], /\| algoritmi \| manca \| \[passo: Parte 1, Settimana 1, Array e stringhe\] spiegazione poco chiara \/ davvero$/);
+  assert.match(lines[0], /\| algoritmi \| missing \| \[step: Part 1, Week 1, Array e stringhe\] spiegazione poco chiara \/ davvero$/);
   // report without text: error, no line
   await ev(toggle + '.click()');
   await ev('document.querySelector("form.report button[type=submit]").click()');
@@ -429,7 +429,7 @@ test('interface: login, pages, phone, repeated taps, XSS, report', { skip: !CHRO
   await waitFor('document.querySelector("#adesso .step") && /^Passo <script>/.test(document.querySelector("#adesso .step").textContent)', 'the top shows the following step');
   const rows = fs.readFileSync(path.join(dir, 'segnalazioni.md'), 'utf8').split('\n').filter(Boolean);
   assert.strictEqual(rows.length, 2, 'three taps on Send, one more line');
-  assert.match(rows[1], /\| algoritmi \| fatto \| \[passo: Parte 1, Settimana 1, Array e stringhe\] 45 min \| difficile$/);
+  assert.match(rows[1], /\| algoritmi \| done \| \[step: Part 1, Week 1, Array e stringhe\] 45 min \| hard$/);
   const fatto = 'document.querySelectorAll("ul.steps li")[1]';
   assert.match(await ev(fatto + '.textContent'), /Array e stringhe.*To be checked with the tutor · 45 min · Hard/);
   assert.strictEqual(await ev('!!' + fatto + '.querySelector("[data-act=fatto]")'), false, 'no second «Done» on the step');
@@ -557,7 +557,7 @@ test('interface: login, pages, phone, repeated taps, XSS, report', { skip: !CHRO
   await waitFor('document.querySelectorAll("main .waiting section.card").length === 1', 'gap waiting for the tutor');
   const gapRows = fs.readFileSync(path.join(dir, 'segnalazioni.md'), 'utf8').split('\n').filter((l) => /\| ripassata \|/.test(l));
   assert.strictEqual(gapRows.length, 1, 'three taps, one line');
-  assert.match(gapRows[0], /\| algoritmi \| ripassata \| \[lacuna: ricorsione <script>alert\(1\)<\/script>\]$/);
+  assert.match(gapRows[0], /\| algoritmi \| reviewed \| \[gap: ricorsione <script>alert\(1\)<\/script>\]$/);
   assert.match(await text(), /Waiting for the tutor/);
   assert.strictEqual(await ev('document.querySelectorAll("main .open section.card").length'), 1);
   assert.strictEqual(await ev('document.querySelector("#nav .badge").textContent'), '1');
