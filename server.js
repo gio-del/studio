@@ -94,6 +94,26 @@ function createServer({ config, now = Date.now }) {
     });
   }
 
+  // The step the page was showing: `{part, week, index, text}`. The tutor rewrites the program while the page stays open, so
+  // the position counts only if its text still matches (as in `P.fattoKey`); otherwise the one step of the week with that
+  // text, otherwise 409. Without `text` (a cached `app.js`) the position alone, as before.
+  function resolveStep(a, ref) {
+    const { part, week, index, text } = ref && typeof ref === 'object' ? ref : {};
+    const unknown = { status: 400, error: 'Unknown step' };
+    if (![part, week, index].every(Number.isInteger) || (text !== undefined && typeof text !== 'string')) return unknown;
+    const steps = a.parts.find((p) => p.n === part)?.weeks.find((w) => w.n === week)?.steps || [];
+    let step = steps[index];
+    if (text !== undefined) {
+      const key = (t) => P.fattoKey(part, week, t);
+      if (!step || key(step.text) !== key(text)) {
+        const same = steps.filter((s) => key(s.text) === key(text));
+        if (same.length !== 1) return { status: 409, error: 'The program has changed: reload the page' };
+        step = same[0];
+      }
+    }
+    return step ? { part, week, step } : unknown;
+  }
+
   async function segnala(req, res) {
     const b = await readJson(req);
     if (!P.TIPI.includes(b.type)) return send(res, 400, { error: 'Invalid type' });
@@ -105,10 +125,9 @@ function createServer({ config, now = Date.now }) {
     if (!a) return send(res, 400, { error: 'Unknown area' });
     let prefix = '';
     if (b.step !== undefined) {
-      const { part, week, index } = b.step || {};
-      const found = a.parts.find((p) => p.n === part)?.weeks.find((w) => w.n === week)?.steps[index];
-      if (!found) return send(res, 400, { error: 'Unknown step' });
-      prefix = `[step: Part ${part}, Week ${week}, ${found.text.slice(0, 80)}] `;
+      const r = resolveStep(a, b.step);
+      if (r.error) return send(res, r.status, { error: r.error });
+      prefix = `[step: Part ${r.part}, Week ${r.week}, ${r.step.text.slice(0, 80)}] `;
     }
     await data.appendReport({ area: b.area, type: b.type, text: prefix + text });
     return send(res, 200, { ok: true });
@@ -133,9 +152,9 @@ function createServer({ config, now = Date.now }) {
     if (b.effort !== undefined && !P.validEffort(b.effort)) return send(res, 400, { error: `Invalid choice: ${P.EFFORTS.join(', ')}` });
     const a = typeof b.area === 'string' ? await data.area(b.area) : null;
     if (!a) return send(res, 400, { error: 'Unknown area' });
-    const { part, week, index } = b.step && typeof b.step === 'object' ? b.step : {};
-    const found = a.parts.find((p) => p.n === part)?.weeks.find((w) => w.n === week)?.steps[index];
-    if (!found) return send(res, 400, { error: 'Unknown step' });
+    const r = resolveStep(a, b.step);
+    if (r.error) return send(res, r.status, { error: r.error });
+    const { part, week, step: found } = r;
     if (found.done) return send(res, 400, { error: 'Step already done' });
     const key = P.fattoKey(part, week, found.text);
     const same = (cur) => cur.split(/\r?\n/).some((l) => {
@@ -165,10 +184,9 @@ function createServer({ config, now = Date.now }) {
       const t = P.gapText(text);
       match = (r) => r.type === 'ripassata' && r.area === b.area && P.canonReport(r.text) === t;
     } else {
-      const { part, week, index } = b.step && typeof b.step === 'object' ? b.step : {};
-      const found = a.parts.find((p) => p.n === part)?.weeks.find((w) => w.n === week)?.steps[index];
-      if (!found) return send(res, 400, { error: 'Unknown step' });
-      const key = P.fattoKey(part, week, found.text);
+      const step = resolveStep(a, b.step);
+      if (step.error) return send(res, step.status, { error: step.error });
+      const key = P.fattoKey(step.part, step.week, step.step.text);
       match = (r) => P.isFattoOf(r, b.area, key);
     }
     const removed = await data.removeReport(match);

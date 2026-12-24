@@ -1186,3 +1186,51 @@ test('ripasso-letto without STATE_DIR: the server does not save', async (t) => {
   assert.deepStrictEqual(await (await call('GET', '/api/ripasso-letto', null, c)).json(), { server: false, keys: [] });
   assert.strictEqual((await call('POST', '/api/ripasso-letto', { name: '2026-11-08 Zeta - Uno.md', milestone: 1 }, c)).status, 404);
 });
+
+test('the step the page shows: found again after the tutor moves it, 409 without writing if removed or reworded', async (t) => {
+  const { call, login, dir } = await start(t);
+  const c = await login();
+  const program = path.join(dir, 'programma', 'algoritmi.md');
+  const original = fs.readFileSync(program, 'utf8');
+  const file = path.join(dir, 'segnalazioni.md');
+  const step = { part: 1, week: 1, index: 1, text: 'Array e stringhe' };
+  const fatto = { area: 'algoritmi', step, minutes: 45 };
+  const undo = { area: 'algoritmi', type: 'fatto', step };
+  const report = { area: 'algoritmi', type: 'altro', text: 'refuso', step };
+  const post = (p, b) => call('POST', p, b, c);
+
+  fs.writeFileSync(program, original.replace('- [ ] Array e stringhe', '- [ ] Nuovo passo (1 h)\n- [ ] Array e stringhe'));
+  assert.strictEqual((await post('/api/fatto', fatto)).status, 200);
+  assert.strictEqual((await post('/api/segnala', report)).status, 200);
+  assert.match(fs.readFileSync(file, 'utf8'), /\| done \| \[step: Part 1, Week 1, Array e stringhe\] 45 min\n.*\| other \| \[step: Part 1, Week 1, Array e stringhe\] refuso\n$/);
+  assert.deepStrictEqual(await (await post('/api/annulla', undo)).json(), { ok: true });
+  assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /\| done \|/);
+
+  assert.strictEqual((await post('/api/fatto', fatto)).status, 200);
+  const before = fs.readFileSync(file);
+  const changed = {
+    reworded: original.replace('Array e stringhe', 'Array, stringhe e matrici'),
+    removed: original.replace(/- \[ \] Array e stringhe.*\n/, ''),
+    'twice elsewhere': original.replace(/- \[ \] Array e stringhe.*\n/, '- [ ] Altro\n- [ ] Altro ancora\n- [ ] Array e stringhe\n- [ ] Array e stringhe\n'),
+    'week gone': original.replace('### Settimana 1', '### Settimana 7'),
+  };
+  for (const [what, text] of Object.entries(changed)) {
+    fs.writeFileSync(program, text);
+    for (const [p, b] of [['/api/fatto', fatto], ['/api/annulla', undo], ['/api/segnala', report]]) {
+      const r = await post(p, b);
+      assert.strictEqual(r.status, 409, `${what}: ${p}`);
+      assert.deepStrictEqual(await r.json(), { error: 'The program has changed: reload the page' });
+    }
+    assert.ok(fs.readFileSync(file).equals(before), `${what}: file unchanged`);
+  }
+  fs.writeFileSync(program, original);
+  assert.strictEqual((await post('/api/fatto', { ...fatto, step: { ...step, text: 5 } })).status, 400);
+});
+
+test('the step text is compared on the first 80 characters', async (t) => {
+  const { call, login, dir } = await start(t);
+  const c = await login();
+  const long = 'x'.repeat(80);
+  fs.writeFileSync(path.join(dir, 'programma', 'algoritmi.md'), `## Parte 1: A\n### Settimana 1\n- [ ] ${long} coda nuova\n`);
+  assert.strictEqual((await call('POST', '/api/fatto', { area: 'algoritmi', step: { part: 1, week: 1, index: 0, text: `${long} coda vecchia` }, minutes: 5 }, c)).status, 200);
+});
