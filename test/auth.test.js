@@ -19,6 +19,14 @@ test('the session survives a restart, logout holds afterwards too', () => {
   assert.ok(!mk(dir).valid(token));
 });
 
+test('a change of password or user ends the saved sessions', () => {
+  const dir = tmp();
+  const { token } = mk(dir).login('u', 'p');
+  assert.ok(!createAuth({ user: 'u', password: 'other', stateDir: dir }).valid(token));
+  assert.ok(!createAuth({ user: 'other', password: 'p', stateDir: dir }).valid(token));
+  assert.ok(mk(dir).valid(token));
+});
+
 test('sessions.json does not contain the token in clear text, has permissions 0600', () => {
   const dir = tmp();
   const { token } = mk(dir).login('u', 'p');
