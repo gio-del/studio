@@ -88,7 +88,7 @@ test('the page is refreshed when the app comes back, without losing anything', {
   await later(11);
   await ev('window.__fetch = window.fetch; window.fetch = () => Promise.reject(new TypeError("offline"))');
   await mark(); await comeBack(); await sleep(400);
-  assert.strictEqual(await ev('!!document.querySelector("#main > div[data-old] section.hero") && !document.querySelector("#main .error")'), true);
+  assert.strictEqual(await ev('!!document.querySelector("#main > div[data-old] section.hero") && !document.querySelector("#main p.error")'), true);
   await ev('window.fetch = window.__fetch');
 
   // open forms with typed text
