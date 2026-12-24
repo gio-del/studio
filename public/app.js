@@ -81,7 +81,7 @@ async function api(path, body) {
   try { r = await fetch(path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {}); } catch { throw new Error('Cannot reach the server. Check the connection and try again.'); }
   if (r.status === 401 && path !== '/api/login') { showLogin(); throw new Error('login'); }
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || `Error ${r.status}`);
+  if (!r.ok) throw Object.assign(new Error(j.error || `Error ${r.status}`), { status: r.status });
   return j;
 }
 
@@ -187,6 +187,11 @@ function outcome(text) {
   return text.length <= 28 ? [chip(text, outcomeClass(text)), null] : [null, h('p', { class: 'what' }, h('strong', null, 'Outcome: '), text)];
 }
 
+// Error under an action. On a 409 the page is out of date: offer to reload it; what was typed stays until then.
+function showError(box, e) {
+  box.replaceChildren(e.message, ...(e.status === 409 ? [h('div', null, h('button', { class: 'btn ghost', type: 'button', 'data-act': 'ricarica', onclick: () => route() }, 'Reload'))] : []));
+}
+
 // «Report» form: one tap opens/closes it, sending disables the button until the server answers.
 function reportBox(area, step, label) {
   const holder = h('div');
@@ -208,7 +213,7 @@ function reportBox(area, step, label) {
         await api('/api/segnala', { area, type: type.value, text: text.value, ...(step ? { step } : {}) });
         form.remove(); form = null; open.setAttribute('aria-expanded', 'false');
         toast('Report sent');
-      } catch (e) { err.textContent = e.message; send.disabled = false; }
+      } catch (e) { showError(err, e); send.disabled = false; }
     });
     holder.append(form); text.focus();
   });
@@ -293,7 +298,7 @@ function doneBox(area, step, time, onSent, second, onTimerStop) {
         await api('/api/fatto', { area, step, minutes: n, effort: chosen });
         timerSet(timerKey(area, step), null); form.remove(); form = null; onSent(n, chosen);
         toast('Noted: the tutor checks it at the next session');
-      } catch (e) { err.textContent = e.message; send.disabled = false; }
+      } catch (e) { showError(err, e); send.disabled = false; }
     });
     holder.append(form); min.focus(); min.select();
   });
@@ -370,7 +375,9 @@ function tutorBtn(session, context) {
 // The actions of a step, the same everywhere (Today, top of the area, inside the list): first the resource, then «Done» full
 // width; below note and tutor (they leave the app); at the bottom «Report a problem» and «How it works».
 function stepBody(area, title, ref, s, session, onDone) {
-  const rb = reportBox(area, ref);
+  const sent = { ...ref, text: s.text }; // the server checks that the step at this position is still the one shown
+  const rb = reportBox(area, sent);
+  const undoErr = h('div', { class: 'error', role: 'alert' });
   const res = s.resource;
   const main = isHttp(res && res.url);
   const pending = h('div', { class: 'chips pending' });
@@ -378,7 +385,7 @@ function stepBody(area, title, ref, s, session, onDone) {
   const showPending = (min, effort, age) => { pending.replaceChildren(...[passed, chip(pendingText(min, effort, age), 'pri')].filter(Boolean)); };
   // after a passed test «Done» stays, to record the minutes
   const logged = typeof s.pending === 'number';
-  const fb = s.done || logged ? null : doneBox(area, ref, s.time, (min, effort) => { showPending(min, effort); fb.open.remove(); if (onDone) onDone(min); }, main || !!s.check);
+  const fb = s.done || logged ? null : doneBox(area, sent, s.time, (min, effort) => { showPending(min, effort); fb.open.remove(); if (onDone) onDone(min); }, main || !!s.check);
   if (!logged && passed) pending.append(passed);
   if (logged) {
     showPending(s.pending, s.pendingEffort, s.pendingAge);
@@ -386,7 +393,8 @@ function stepBody(area, title, ref, s, session, onDone) {
     undo.addEventListener('click', async () => {
       if (undo.disabled) return;
       undo.disabled = true;
-      try { await api('/api/annulla', { area, type: 'fatto', step: ref }); toast('Undone'); if (onDone) onDone(0); } catch (e) { toast(e.message); undo.disabled = false; }
+      undoErr.textContent = '';
+      try { await api('/api/annulla', { area, type: 'fatto', step: sent }); toast('Undone'); if (onDone) onDone(0); } catch (e) { if (e.status === 409) showError(undoErr, e); else toast(e.message); undo.disabled = false; }
     });
     pending.append(undo);
   }
@@ -398,7 +406,7 @@ function stepBody(area, title, ref, s, session, onDone) {
     ? h('a', { class: 'btn ghost', href: checkHref(area, ref, section), 'data-act': section }, icon(ic), label, icon('avanti')) : null);
   return h('div', { class: 'step-body' },
     res && (res.title || res.url) ? h('div', { class: 'res' }, icon('libro'), h('span', null, res.title || 'Resource', main ? null : h('span', { class: 'muted' }, ' (no link)'))) : null,
-    docsBlock(s.docs), pending,
+    docsBlock(s.docs), pending, undoErr,
     h('div', { class: 'main-actions' }, ask('ingresso', 'Entry check: know it already?', 'aiuto'), main ? extBtn('Open the resource', res.url) : null,
       (s.links || []).map((l) => extBtn(l.title ? `Open: ${l.title}` : 'Open another resource', l.url, 'ghost')),
       ask('verifica', s.check ? `Test: ${plural(s.check.verifica, 'question', 'questions')}` : '', 'lacuna'), fb ? fb.open : null),
