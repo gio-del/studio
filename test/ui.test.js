@@ -320,7 +320,7 @@ test('interface: login, pages, phone, repeated taps, XSS, report', { skip: !CHRO
   // Step note: «New note» opens Obsidian with the note ready; after the tap (or when the file exists) it becomes «Open the note»
   const nota = 'document.querySelector("#adesso [data-act=nota]")';
   assert.strictEqual(await ev(nota + '.textContent'), 'New note');
-  assert.match(await ev(nota + '.getAttribute("href")'), /^obsidian:\/\/new\?vault=Il%20mio%20vault&file=Studio%2FNote%2Falgoritmi%2FArray%20e%20stringhe&content=%23%20Array%20e%20stringhe%0A%0A%23%23%20Cosa%20ho%20capito/);
+  assert.match(await ev(nota + '.getAttribute("href")'), /^obsidian:\/\/new\?vault=Il%20mio%20vault&file=Studio%2FNote%2Falgoritmi%2FArray%20e%20stringhe&content=%23%20Array%20e%20stringhe%0A%0A%23%23%20What%20I%20understood/);
   await ev('(() => { const a = ' + nota + '; a.addEventListener("click", (e) => e.preventDefault()); a.click(); a.click(); a.click(); return true; })()');
   await waitFor(nota + '.textContent === "Open the note"', 'the note just created reopens, it is not recreated');
   assert.match(await ev(nota + '.getAttribute("href")'), /^obsidian:\/\/open\?vault=Il%20mio%20vault&file=Studio%2FNote%2Falgoritmi%2FArray%20e%20stringhe$/);

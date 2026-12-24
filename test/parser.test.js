@@ -345,13 +345,13 @@ test('nextSession: rest or done for today, the first entry in the following 7 da
 
 test('fatto: optional choice at the end of the line, old lines without the field', () => {
   const entry = { date: '2026-11-09 12:00', area: 'algo', type: 'fatto', text: P.fattoText(1, 2, 'Passo | strano', 45) };
-  const base = '- 2026-11-09 12:00 | algo | fatto | [passo: Parte 1, Settimana 2, Passo / strano] 45 min';
+  const base = '- 2026-11-09 12:00 | algo | done | [step: Part 1, Week 2, Passo / strano] 45 min';
   for (const effort of [undefined, '', 'boh', 'Facile', 'facile | x']) assert.strictEqual(P.reportLine({ ...entry, effort }), base);
   assert.deepStrictEqual(P.parseFatto(entry.text), { part: 1, week: 2, text: 'Passo / strano', minutes: 45 });
   const key = P.fattoKey(1, 2, 'Passo | strano');
-  for (const effort of ['facile', 'giusto', 'difficile']) {
-    assert.strictEqual(P.reportLine({ ...entry, effort }), `${base} | ${effort}`);
-    const [r] = P.parseReports(`${base} | ${effort}`);
+  for (const [effort, word] of [['facile', 'easy'], ['giusto', 'right'], ['difficile', 'hard']]) {
+    assert.strictEqual(P.reportLine({ ...entry, effort }), `${base} | ${word}`);
+    const [r] = P.parseReports(`${base} | ${word}`);
     assert.strictEqual(P.parseFatto(r.text).effort, effort);
     assert.strictEqual(P.parseFatto(r.text).minutes, 45);
     assert.ok(P.isFattoOf(r, 'algo', key));

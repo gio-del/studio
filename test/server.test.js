@@ -145,7 +145,7 @@ test('report: writes a single line, reads it back, rejects the rest', async (t) 
   assert.strictEqual(step.status, 200);
   const file = fs.readFileSync(path.join(dir, 'segnalazioni.md'), 'utf8');
   assert.strictEqual(file.split('\n').filter(Boolean).length, 2);
-  assert.match(file, /^- 2026-11-09 12:05 \| algoritmi \| manca \| serve la ricorsione \/ davvero\n/);
+  assert.match(file, /^- 2026-11-09 12:05 \| algoritmi \| missing \| serve la ricorsione \/ davvero\n/);
   assert.match(file, /\| redo \| \[step: Part 1, Week 1, Array e stringhe\] poco chiaro\n$/);
   const fb = await (await call('GET', '/api/feedback', null, c)).json();
   assert.strictEqual(fb.open.length, 2);
@@ -417,9 +417,9 @@ test('undo: removes a manca/rifare/risorsa/altro report, a single line, gone, ot
   const b = { area: 'algoritmi', type: 'manca', text: 'refuso' };
   await call('POST', '/api/segnala', b, c);
   await call('POST', '/api/segnala', b, c);
-  assert.strictEqual(fs.readFileSync(f, 'utf8').split('\n').filter((l) => /\| algoritmi \| manca \| refuso$/.test(l)).length, 2);
+  assert.strictEqual(fs.readFileSync(f, 'utf8').split('\n').filter((l) => /\| algoritmi \| (manca|missing) \| refuso$/.test(l)).length, 2);
   assert.deepStrictEqual(await (await call('POST', '/api/annulla', b, c)).json(), { ok: true });
-  assert.strictEqual(fs.readFileSync(f, 'utf8').split('\n').filter((l) => /\| algoritmi \| manca \| refuso$/.test(l)).length, 1, 'a single line removed');
+  assert.strictEqual(fs.readFileSync(f, 'utf8').split('\n').filter((l) => /\| algoritmi \| (manca|missing) \| refuso$/.test(l)).length, 1, 'a single line removed');
   assert.deepStrictEqual(await (await call('POST', '/api/annulla', b, c)).json(), { ok: true });
   assert.strictEqual(fs.readFileSync(f, 'utf8'), altre, 'other lines and other area intact');
   assert.deepStrictEqual(await (await call('POST', '/api/annulla', b, c)).json(), { ok: true, gone: true });
@@ -438,7 +438,7 @@ test('undo: in parallel with additions loses no lines', async (t) => {
   await Promise.all([...adds, ...dels]);
   const lines = fs.readFileSync(path.join(dir, 'segnalazioni.md'), 'utf8').split('\n').filter(Boolean);
   assert.strictEqual(lines.length, 10);
-  assert.ok(lines.every((l) => /\| altro \|/.test(l)));
+  assert.ok(lines.every((l) => /\| other \|/.test(l)));
 });
 
 test('ripassata: only existing gaps, a single line, the gap moves to waiting for the tutor', async (t) => {
@@ -1008,7 +1008,7 @@ test('fatto with effort: extended line, invalid value 400, no duplicates, undo',
   for (const effort of ['', 'boh', 'Difficile', null, 1, ['facile'], 'facile\n- x']) assert.strictEqual((await post(effort)).status, 400, JSON.stringify(effort));
   assert.strictEqual(fs.existsSync(f), false, 'no line');
   assert.strictEqual((await (await post('difficile')).json()).already, false);
-  const line = '- 2026-11-09 12:05 | algoritmi | fatto | [passo: Parte 1, Settimana 1, Array e stringhe] 45 min | difficile\n';
+  const line = '- 2026-11-09 12:05 | algoritmi | done | [step: Part 1, Week 1, Array e stringhe] 45 min | hard\n';
   assert.strictEqual(fs.readFileSync(f, 'utf8'), line);
   for (const effort of ['difficile', 'facile', undefined]) assert.strictEqual((await (await post(effort)).json()).already, true);
   assert.strictEqual(fs.readFileSync(f, 'utf8'), line);
