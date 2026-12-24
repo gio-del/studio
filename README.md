@@ -12,7 +12,7 @@ The study program in the browser, designed for the phone, installable on the Hom
 - **Reports**: the open ones, the «done» steps waiting for the tutor and the «Report a problem» form.
 - **More**: the resources and «How it works».
 
-The details of every feature and the format of the files are in `docs/formato.md` (in Italian).
+The details of every feature and the format of the files are in `docs/formato.md`.
 
     STUDIO_DIR=/path/to/data AUTH_PASSWORD_FILE=/path/to/password PORT=8080 node server.js
 
