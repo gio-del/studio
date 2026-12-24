@@ -76,10 +76,12 @@ function toast(msg) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3500);
 }
 
+let apiDown = 0; // requests that got no answer or a server error
 async function api(path, body) {
   let r;
-  try { r = await fetch(path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {}); } catch { throw new Error('Cannot reach the server. Check the connection and try again.'); }
+  try { r = await fetch(path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {}); } catch { apiDown++; throw new Error('Cannot reach the server. Check the connection and try again.'); }
   if (r.status === 401 && path !== '/api/login') { showLogin(); throw new Error('login'); }
+  if (r.status >= 500) apiDown++;
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(j.error || `Error ${r.status}`), { status: r.status });
   return j;
@@ -1500,16 +1502,25 @@ let seq = 0;
 let current = null;
 const trail = [];
 const scrollAt = new Map();
-async function route() {
+let drawnAt = 0;
+let drawnDay = '';
+let drawing = 0;
+// quiet: the refresh on return. Same page, same scroll; if it cannot be loaded, the old one stays.
+async function route(quiet) {
+  drawing++;
+  try { await drawPage(quiet === true); } finally { drawing--; }
+}
+async function drawPage(quiet) {
+  const down = apiDown;
   const my = ++seq;
   const hash = location.hash.replace(/^#\/?/, '') || 'oggi';
   if (ALIAS[hash]) { location.replace(`#/${ALIAS[hash]}`); return; }
-  if (current !== null) scrollAt.set(current, window.scrollY);
+  if (!quiet && current !== null) scrollAt.set(current, window.scrollY);
   const [pathPart, query = ''] = hash.split('?');
   const [page, arg] = pathPart.split('/');
   const known = Object.prototype.hasOwnProperty.call(TAB_OF, page) ? page : 'oggi';
   const main = h('div');
-  const slow = setTimeout(() => { if (my === seq) $('#main').replaceChildren(h('p', { class: 'loading', role: 'status' }, 'Loading…')); }, 400);
+  const slow = !quiet && setTimeout(() => { if (my === seq) $('#main').replaceChildren(h('p', { class: 'loading', role: 'status' }, 'Loading…')); }, 400);
   try {
     if (known === 'area') await pageArea(main, decodeURIComponent(arg || ''));
     else if (known === 'programma') await pageProgramma(main);
@@ -1529,11 +1540,16 @@ async function route() {
     else await pageOggi(main);
   } catch (e) {
     clearTimeout(slow);
-    if (e.message === 'login') return;
+    if (e.message === 'login' || quiet) return;
     main.replaceChildren(h('p', { class: 'error', role: 'alert' }, e.message), h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => route() }, 'Try again'), h('a', { class: 'btn ghost', href: '#/oggi' }, 'Back to Today')));
   }
   clearTimeout(slow);
-  if (my !== seq) return;
+  // something may have been typed or opened while the data was loading
+  if (my !== seq || (quiet && (apiDown !== down || wouldLose()))) return;
+  const y = window.scrollY;
+  if (quiet) keepOpen($('#main'), main);
+  drawnAt = Date.now();
+  drawnDay = today();
   buildNav();
   setBadge(badge);
   for (const a of document.querySelectorAll('#nav a')) {
@@ -1542,11 +1558,37 @@ async function route() {
   $('#main').replaceChildren(main);
   const head = main.querySelector('h1');
   document.title = head && known !== 'oggi' ? `${head.textContent} · Studio` : 'Studio';
+  if (quiet) { window.scrollTo(0, y); return; }
   // «back» returns to where you were on the page; a new page starts at the top
   if (trail.length > 1 && trail[trail.length - 2] === hash) { trail.pop(); window.scrollTo(0, scrollAt.get(hash) || 0); } else { if (trail[trail.length - 1] !== hash) trail.push(hash); window.scrollTo(0, 0); }
   current = hash;
   if (badge === null) api('/api/lacune').then((r) => setBadge(r.gaps.length)).catch(() => {});
 }
-window.addEventListener('hashchange', route);
+window.addEventListener('hashchange', () => route());
+
+// The app left open or in the background: on return the page is drawn again if it may be old (another day, or more
+// than ten minutes), unless that would lose something typed or a test or review in progress.
+const STALE_PAGE = 10 * 60 * 1000;
+function wouldLose() {
+  const search = $('#cerca');
+  return !!(document.querySelector('form.login, form.report, form.check, .quiz, .turn:not([hidden]), .copy-failed, .question [aria-pressed=true]')
+    || (search && search.value.trim())
+    || [...document.querySelectorAll('.question input')].some((i) => i.value)
+    || [...document.querySelectorAll('.q-verdict')].some((v) => v.childElementCount));
+}
+// What was opened or chosen on the old page is opened and chosen on the new one too.
+function keepOpen(old, main) {
+  const folds = main.querySelectorAll('details');
+  old.querySelectorAll('details').forEach((d, i) => { if (d.open && folds[i]) folds[i].open = true; });
+  for (const b of old.querySelectorAll('button[aria-controls][aria-expanded=true], .filters [aria-pressed=true]')) {
+    const sel = b.dataset.area === undefined ? `[aria-controls="${b.getAttribute('aria-controls')}"]` : `.filters [data-area="${CSS.escape(b.dataset.area)}"]`;
+    const twin = main.querySelector(sel);
+    if (twin) twin.click();
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || drawing || wouldLose()) return;
+  if (today() !== drawnDay || Date.now() - drawnAt > STALE_PAGE) route(true);
+});
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 route();
