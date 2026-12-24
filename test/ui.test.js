@@ -555,7 +555,7 @@ test('interface: login, pages, phone, repeated taps, XSS, report', { skip: !CHRO
   const rip1 = 'document.querySelector("main .open section.card button")';
   await ev('(() => { const b = ' + rip1 + '; b.click(); b.click(); b.click(); })()');
   await waitFor('document.querySelectorAll("main .waiting section.card").length === 1', 'gap waiting for the tutor');
-  const gapRows = fs.readFileSync(path.join(dir, 'segnalazioni.md'), 'utf8').split('\n').filter((l) => /\| ripassata \|/.test(l));
+  const gapRows = fs.readFileSync(path.join(dir, 'segnalazioni.md'), 'utf8').split('\n').filter((l) => /\| reviewed \|/.test(l));
   assert.strictEqual(gapRows.length, 1, 'three taps, one line');
   assert.match(gapRows[0], /\| algoritmi \| reviewed \| \[gap: ricorsione <script>alert\(1\)<\/script>\]$/);
   assert.match(await text(), /Waiting for the tutor/);
