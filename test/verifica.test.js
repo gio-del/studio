@@ -58,7 +58,7 @@ Risposte: x
 test('verifica line: format, without `|`, at most 500 characters, read back', () => {
   const results = [{ q: 'uno', correct: true }, { q: `due | ${'x'.repeat(100)}`, correct: false }, { q: 'tre', correct: false }];
   const text = P.verificaText(2, 1, 'Passo [a] | b', results);
-  assert.strictEqual(text, `[passo: Parte 2, Settimana 1, Passo [a/ / b] 1/3 non superata · sbagliate: 2. due / ${'x'.repeat(54)}; 3. tre`);
+  assert.strictEqual(text, `[step: Part 2, Week 1, Passo [a/ / b] 1/3 not passed · wrong: 2. due / ${'x'.repeat(54)}; 3. tre`);
   assert.deepStrictEqual(P.parseVerifica(text), { part: 2, week: 1, text: 'Passo [a/ / b', score: 1, total: 3, passed: false });
   assert.strictEqual(P.parseVerifica(P.verificaText(1, 1, 'x', [{ q: 'a', correct: true }])).passed, true);
   assert.ok(P.verificaText(1, 1, 'x', Array(10).fill({ q: 'y'.repeat(300), correct: false })).length <= 500);
@@ -106,14 +106,14 @@ test('server: questions without answers, grading, a single line, step to be conf
   assert.deepStrictEqual([bad.body.passed, bad.body.score, bad.body.results[1].solution, bad.body.results[1].explain], [false, 1, 'term', 'perché sì']);
   await send('verifica', answers(right, 'boh'));
   assert.strictEqual(lines().length, 1, 'same outcome, one line');
-  assert.match(lines()[0], /^- \d{4}-\d{2}-\d{2} \d{2}:\d{2} \| telefono \| verifica \| \[passo: Parte 1, Settimana 1, Passo al telefono\] 1\/2 non superata · sbagliate: 2\. Numero\?$/);
+  assert.match(lines()[0], /^- \d{4}-\d{2}-\d{2} \d{2}:\d{2} \| telefono \| test \| \[step: Part 1, Week 1, Passo al telefono\] 1\/2 not passed · wrong: 2\. Numero\?$/);
   assert.strictEqual((await call('/api/area/telefono')).body.next.index, 0, 'not passed: the next one stays');
 
   const both = await Promise.all([send('verifica', answers(right, 'Term')), send('verifica', answers(right, 'Term'))]);
   assert.ok(both.every((r) => r.body.passed));
   await send('verifica', answers(right, 'no'));
   assert.strictEqual(lines().length, 2, 'after a superata no other lines');
-  assert.match(lines()[1], /\| verifica \| \[passo: Parte 1, Settimana 1, Passo al telefono\] 2\/2 superata$/);
+  assert.match(lines()[1], /\| test \| \[step: Part 1, Week 1, Passo al telefono\] 2\/2 passed$/);
   let a = (await call('/api/area/telefono')).body;
   const s = a.parts[0].weeks[0].steps[0];
   assert.deepStrictEqual([s.pending, s.checked, a.next.index, a.pending, a.done], ['verifica', { score: 2, total: 2 }, 1, 1, 0]);

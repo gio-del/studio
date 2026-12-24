@@ -14,61 +14,61 @@ Understand how several services agree and what happens when one goes down.
 Method: one resource at a time, then redraw the diagram by hand without looking.
 Pace: four sessions a week, 40 to 60 minutes.
 
-## Parte 1: Network basics
-Obiettivo: explain what happens between two services that talk
-Verifica finale: draw a request from the client to the database
+## Part 1: Network basics
+Goal: explain what happens between two services that talk
+Final test: draw a request from the client to the database
 
-### Settimana 1: Protocols
-- [x] Watch the lecture on TCP and UDP (risorsa: [Lecture 2](https://example.com/tcp), 45 min)
-- [x] Sum up the differences in ten lines (risorsa: Notes, 30 min)
+### Week 1: Protocols
+- [x] Watch the lecture on TCP and UDP (resource: [Lecture 2](https://example.com/tcp), 45 min)
+- [x] Sum up the differences in ten lines (resource: Notes, 30 min)
 
-## Parte 2: Consensus and replication
-Obiettivo: explain Raft without looking at the notes
-Verifica finale: draw from scratch a leader election with a node going down
+## Part 2: Consensus and replication
+Goal: explain Raft without looking at the notes
+Final test: draw from scratch a leader election with a node going down
 
-### Settimana 1: Clocks and order
-- [x] Read the chapter on logical clocks (risorsa: [Chapter 3](https://example.com/c3), 1 h)
-- [x] Redo the three-node example (risorsa: Notes, 30 min)
+### Week 1: Clocks and order
+- [x] Read the chapter on logical clocks (resource: [Chapter 3](https://example.com/c3), 1 h)
+- [x] Redo the three-node example (resource: Notes, 30 min)
 
-### Settimana 2: Leader election
-- [x] Watch the lecture on elections (risorsa: [Lecture 6](https://example.com/l6), 50 min)
-- [ ] Read the chapter on consensus (Raft) and redraw the election diagram (risorsa: [Chapter 5, «Consensus»](https://example.com/c5), 40 min, PC)
-- [ ] Simulate three failures on the Raft visualisation site (risorsa: [Raft in action](https://example.com/raft), 30 min, telefono)
-- [ ] Write five questions for review (risorsa: Textbook, 20 min)
+### Week 2: Leader election
+- [x] Watch the lecture on elections (resource: [Lecture 6](https://example.com/l6), 50 min)
+- [ ] Read the chapter on consensus (Raft) and redraw the election diagram (resource: [Chapter 5, «Consensus»](https://example.com/c5), 40 min, PC)
+- [ ] Simulate three failures on the Raft visualisation site (resource: [Raft in action](https://example.com/raft), 30 min, phone)
+- [ ] Write five questions for review (resource: Textbook, 20 min)
 
-### Settimana 3: Log and compaction
-- [ ] Read the chapter on the replicated log (risorsa: [Chapter 6](https://example.com/c6), 1 h)
-- [ ] Explain aloud when a log can be truncated (risorsa: Notes, 20 min)
+### Week 3: Log and compaction
+- [ ] Read the chapter on the replicated log (resource: [Chapter 6](https://example.com/c6), 1 h)
+- [ ] Explain aloud when a log can be truncated (resource: Notes, 20 min)
 
-## Parte 3: Distributed transactions
-Obiettivo: choose between two-phase commit and saga in a concrete case
-Verifica finale: design an order with payment and warehouse
+## Part 3: Distributed transactions
+Goal: choose between two-phase commit and saga in a concrete case
+Final test: design an order with payment and warehouse
 
-### Settimana 1: Two-phase commit
-- [ ] Read the chapter on transactions (risorsa: [Chapter 7](https://example.com/c7), 1 h)
-- [ ] Find where two-phase commit blocks (risorsa: Notes, 30 min)
+### Week 1: Two-phase commit
+- [ ] Read the chapter on transactions (resource: [Chapter 7](https://example.com/c7), 1 h)
+- [ ] Find where two-phase commit blocks (resource: Notes, 30 min)
 `;
 
-const VERIFICA = `## Parte 2, Settimana 2, Simulate three failures on the Raft visualisation site
-### Ingresso
-Domanda: How many nodes make the majority in a group of five?
+const VERIFICA = `## Part 2, Week 2, Simulate three failures on the Raft visualisation site
+### Entry
+Question: How many nodes make the majority in a group of five?
 - [ ] Two nodes
 - [x] Three nodes
 - [ ] Just one
-### Verifica
-Domanda: What does a follower do if it gets no more messages from the leader?
+### Test
+Question: What does a follower do if it gets no more messages from the leader?
 - [x] It starts a new election
 - [ ] It shuts down and waits
 - [ ] It becomes leader at once
-Spiegazione: when the timeout expires it stands and asks for votes.
-Domanda: What is the name of the number that grows at every election?
-Risposte: term
-Spiegazione: every election opens a new term.
-Domanda: How many votes are needed to win in a group of five?
+Explanation: when the timeout expires it stands and asks for votes.
+Question: What is the name of the number that grows at every election?
+Answers: term
+Explanation: every election opens a new term.
+Question: How many votes are needed to win in a group of five?
 - [x] At least three
 - [ ] At least two
 - [ ] All five
-Spiegazione: a majority is needed.
+Explanation: a majority is needed.
 `;
 
 function demoDir() {
@@ -80,11 +80,11 @@ function demoDir() {
   fs.writeFileSync(path.join(dir, 'programma', 'sistemi-distribuiti.md'), PROGRAMMA);
   fs.mkdirSync(path.join(dir, 'verifiche-app'));
   fs.writeFileSync(path.join(dir, 'verifiche-app', 'sistemi-distribuiti.md'), VERIFICA);
-  fs.writeFileSync(path.join(dir, 'programma', 'sql.md'), '# SQL\nWrite queries with joins and windows.\n## Parte 1: Join\n### Settimana 1\n- [x] Inner joins (risorsa: [Guide](https://example.com/sql), 30 min)\n- [ ] Outer joins (risorsa: [Guide](https://example.com/sql2), 30 min)\n');
+  fs.writeFileSync(path.join(dir, 'programma', 'sql.md'), '# SQL\nWrite queries with joins and windows.\n## Part 1: Join\n### Week 1\n- [x] Inner joins (resource: [Guide](https://example.com/sql), 30 min)\n- [ ] Outer joins (resource: [Guide](https://example.com/sql2), 30 min)\n');
   fs.writeFileSync(path.join(dir, 'programma', 'settimana.md'), '# Typical week\nRules of the tutor: not an area.\n');
-  fs.writeFileSync(path.join(dir, 'progressi.md'), `- ${iso(0)} | sistemi-distribuiti | Lecture on elections | 8/10 | nessuna | 50 min\n- ${iso(1)} | sql | Inner joins | ok | nessuna | 35 min\n- ${iso(2)} | sistemi-distribuiti | Logical clocks | 7/10 | nessuna | 60 min\n`);
-  fs.writeFileSync(path.join(dir, 'verifiche.md'), `## ${iso(2)} | sistemi-distribuiti | Parte 2 | sessione\nDomande: what a logical clock is for\nEsito: parziale\nLacune:\n- [ ] difference between logical and vector clocks\n`);
-  fs.writeFileSync(path.join(dir, 'calendario.md'), '- sistemi-distribuiti | lun,mar,mer,gio,ven,sab,dom | 19:00 | 45\n');
+  fs.writeFileSync(path.join(dir, 'progressi.md'), `- ${iso(0)} | sistemi-distribuiti | Lecture on elections | 8/10 | none | 50 min\n- ${iso(1)} | sql | Inner joins | ok | none | 35 min\n- ${iso(2)} | sistemi-distribuiti | Logical clocks | 7/10 | none | 60 min\n`);
+  fs.writeFileSync(path.join(dir, 'verifiche.md'), `## ${iso(2)} | sistemi-distribuiti | Part 2 | session\nQuestions: what a logical clock is for\nOutcome: partial\nGaps:\n- [ ] difference between logical and vector clocks\n`);
+  fs.writeFileSync(path.join(dir, 'calendario.md'), '- sistemi-distribuiti | mon,tue,wed,thu,fri,sat,sun | 19:00 | 45\n');
   return dir;
 }
 

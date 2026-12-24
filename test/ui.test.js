@@ -320,7 +320,7 @@ test('interface: login, pages, phone, repeated taps, XSS, report', { skip: !CHRO
   // Step note: «New note» opens Obsidian with the note ready; after the tap (or when the file exists) it becomes «Open the note»
   const nota = 'document.querySelector("#adesso [data-act=nota]")';
   assert.strictEqual(await ev(nota + '.textContent'), 'New note');
-  assert.match(await ev(nota + '.getAttribute("href")'), /^obsidian:\/\/new\?vault=Il%20mio%20vault&file=Studio%2FNote%2Falgoritmi%2FArray%20e%20stringhe&content=%23%20Array%20e%20stringhe%0A%0A%23%23%20Cosa%20ho%20capito/);
+  assert.match(await ev(nota + '.getAttribute("href")'), /^obsidian:\/\/new\?vault=Il%20mio%20vault&file=Studio%2FNote%2Falgoritmi%2FArray%20e%20stringhe&content=%23%20Array%20e%20stringhe%0A%0A%23%23%20What%20I%20understood/);
   await ev('(() => { const a = ' + nota + '; a.addEventListener("click", (e) => e.preventDefault()); a.click(); a.click(); a.click(); return true; })()');
   await waitFor(nota + '.textContent === "Open the note"', 'the note just created reopens, it is not recreated');
   assert.match(await ev(nota + '.getAttribute("href")'), /^obsidian:\/\/open\?vault=Il%20mio%20vault&file=Studio%2FNote%2Falgoritmi%2FArray%20e%20stringhe$/);
@@ -371,7 +371,7 @@ test('interface: login, pages, phone, repeated taps, XSS, report', { skip: !CHRO
   await waitFor('!document.querySelector("#toast").hidden', 'confirmation');
   const lines = fs.readFileSync(path.join(dir, 'segnalazioni.md'), 'utf8').split('\n').filter(Boolean);
   assert.strictEqual(lines.length, 1, 'three taps on Send, one line');
-  assert.match(lines[0], /\| algoritmi \| manca \| \[passo: Parte 1, Settimana 1, Array e stringhe\] spiegazione poco chiara \/ davvero$/);
+  assert.match(lines[0], /\| algoritmi \| missing \| \[step: Part 1, Week 1, Array e stringhe\] spiegazione poco chiara \/ davvero$/);
   // report without text: error, no line
   await ev(toggle + '.click()');
   await ev('document.querySelector("form.report button[type=submit]").click()');
@@ -429,7 +429,7 @@ test('interface: login, pages, phone, repeated taps, XSS, report', { skip: !CHRO
   await waitFor('document.querySelector("#adesso .step") && /^Passo <script>/.test(document.querySelector("#adesso .step").textContent)', 'the top shows the following step');
   const rows = fs.readFileSync(path.join(dir, 'segnalazioni.md'), 'utf8').split('\n').filter(Boolean);
   assert.strictEqual(rows.length, 2, 'three taps on Send, one more line');
-  assert.match(rows[1], /\| algoritmi \| fatto \| \[passo: Parte 1, Settimana 1, Array e stringhe\] 45 min \| difficile$/);
+  assert.match(rows[1], /\| algoritmi \| done \| \[step: Part 1, Week 1, Array e stringhe\] 45 min \| hard$/);
   const fatto = 'document.querySelectorAll("ul.steps li")[1]';
   assert.match(await ev(fatto + '.textContent'), /Array e stringhe.*To be checked with the tutor · 45 min · Hard/);
   assert.strictEqual(await ev('!!' + fatto + '.querySelector("[data-act=fatto]")'), false, 'no second «Done» on the step');
@@ -555,9 +555,9 @@ test('interface: login, pages, phone, repeated taps, XSS, report', { skip: !CHRO
   const rip1 = 'document.querySelector("main .open section.card button")';
   await ev('(() => { const b = ' + rip1 + '; b.click(); b.click(); b.click(); })()');
   await waitFor('document.querySelectorAll("main .waiting section.card").length === 1', 'gap waiting for the tutor');
-  const gapRows = fs.readFileSync(path.join(dir, 'segnalazioni.md'), 'utf8').split('\n').filter((l) => /\| ripassata \|/.test(l));
+  const gapRows = fs.readFileSync(path.join(dir, 'segnalazioni.md'), 'utf8').split('\n').filter((l) => /\| reviewed \|/.test(l));
   assert.strictEqual(gapRows.length, 1, 'three taps, one line');
-  assert.match(gapRows[0], /\| algoritmi \| ripassata \| \[lacuna: ricorsione <script>alert\(1\)<\/script>\]$/);
+  assert.match(gapRows[0], /\| algoritmi \| reviewed \| \[gap: ricorsione <script>alert\(1\)<\/script>\]$/);
   assert.match(await text(), /Waiting for the tutor/);
   assert.strictEqual(await ev('document.querySelectorAll("main .open section.card").length'), 1);
   assert.strictEqual(await ev('document.querySelector("#nav .badge").textContent'), '1');
@@ -574,7 +574,7 @@ test('interface: login, pages, phone, repeated taps, XSS, report', { skip: !CHRO
   assert.strictEqual(await ev(gundo + '.getBoundingClientRect().height >= 43.5'), true);
   await ev('(() => { const b = ' + gundo + '; b.click(); b.click(); b.click(); })()');
   await waitFor('document.querySelectorAll("main .open section.card").length === 2', 'gap to review again');
-  assert.strictEqual(fs.readFileSync(path.join(dir, 'segnalazioni.md'), 'utf8').split('\n').filter((l) => /\| ripassata \|/.test(l)).length, 0);
+  assert.strictEqual(fs.readFileSync(path.join(dir, 'segnalazioni.md'), 'utf8').split('\n').filter((l) => /\| reviewed \|/.test(l)).length, 0);
   assert.strictEqual(await ev('document.querySelector("#nav .badge").textContent'), '2');
   await ev('[...document.querySelectorAll("main .open section.card")].find((c) => /ricorsione/.test(c.textContent)).querySelector("button").click()');
   await waitFor('document.querySelectorAll("main .waiting section.card").length === 1 && /ricorsione/.test(document.querySelector("main .waiting section.card").textContent)', 'gap waiting again');
@@ -626,7 +626,7 @@ test('interface: login, pages, phone, repeated taps, XSS, report', { skip: !CHRO
     await waitFor('document.querySelectorAll(".turn section.card").length === ' + (i < 2 ? 1 : 0) + ' && (' + (i < 2) + ' ? /Gap ' + (i + 2) + ' of 3/.test(document.querySelector(".turn").textContent) : !!document.querySelector(".turn .summary"))', 'Reviewed ' + i);
   }
   assert.match(await ev('document.querySelector(".turn .summary").textContent'), /Reviewed 3 of 3/);
-  const added = fs.readFileSync(path.join(dir, 'segnalazioni.md'), 'utf8').split('\n').filter((l) => /\| ripassata \|/.test(l));
+  const added = fs.readFileSync(path.join(dir, 'segnalazioni.md'), 'utf8').split('\n').filter((l) => /\| reviewed \|/.test(l));
   assert.strictEqual(added.length, 4, 'one line per gap (one already waiting), never double');
   assert.strictEqual(new Set(added).size, 4);
   await ev('document.querySelector(".turn [data-act=fine]").click()');

@@ -108,7 +108,7 @@ function createServer({ config, now = Date.now }) {
       const { part, week, index } = b.step || {};
       const found = a.parts.find((p) => p.n === part)?.weeks.find((w) => w.n === week)?.steps[index];
       if (!found) return send(res, 400, { error: 'Unknown step' });
-      prefix = `[passo: Parte ${part}, Settimana ${week}, ${found.text.slice(0, 80)}] `;
+      prefix = `[step: Part ${part}, Week ${week}, ${found.text.slice(0, 80)}] `;
     }
     await data.appendReport({ area: b.area, type: b.type, text: prefix + text });
     return send(res, 200, { ok: true });
@@ -163,7 +163,7 @@ function createServer({ config, now = Date.now }) {
       const text = typeof b.text === 'string' ? b.text.trim() : '';
       if (!text) return send(res, 400, { error: 'Unknown gap' });
       const t = P.gapText(text);
-      match = (r) => r.type === 'ripassata' && r.area === b.area && r.text === t;
+      match = (r) => r.type === 'ripassata' && r.area === b.area && P.canonReport(r.text) === t;
     } else {
       const { part, week, index } = b.step && typeof b.step === 'object' ? b.step : {};
       const found = a.parts.find((p) => p.n === part)?.weeks.find((w) => w.n === week)?.steps[index];
@@ -217,9 +217,9 @@ function createServer({ config, now = Date.now }) {
     if (b.section === 'ingresso') return send(res, 200, { ...out, passed: score === list.length });
     if (found.step.done) return send(res, 400, { error: 'Step already done' });
     const text = P.verificaText(part, week, found.step.text, results);
-    const key = `${P.fattoKey(part, week, found.step.text)} `;
+    const key = P.fattoKey(part, week, found.step.text);
     await data.appendReport({ area: b.area, type: 'verifica', text }, (cur) => P.parseReports(cur)
-      .some((r) => r.type === 'verifica' && r.area === b.area && (r.text === text || (r.text.startsWith(key) && P.parseVerifica(r.text)?.passed))));
+      .some((r) => r.type === 'verifica' && r.area === b.area && (P.sameVerifica(r.text, text) || (P.canonReport(r.text).startsWith(key) && P.parseVerifica(r.text)?.passed))));
     return send(res, 200, { ...out, passed: P.checkPassed(score, list.length) });
   }
 

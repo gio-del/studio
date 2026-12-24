@@ -127,7 +127,7 @@ test('progress: optional minutes from the line', () => {
 
 test('ripassata: valid type, gap text cleaned, open lines as a set', () => {
   assert.ok(P.TIPI.includes('ripassata'));
-  assert.strictEqual(P.gapText('a | b\nc'), '[lacuna: a / b c]');
+  assert.strictEqual(P.gapText('a | b\nc'), '[gap: a / b c]');
   assert.ok(P.gapText('x'.repeat(900)).length <= 411);
   const line = P.reportLine({ date: '2026-11-09 12:05', area: 'algo', type: 'ripassata', text: P.gapText('a | b\nc'.repeat(200)) });
   assert.ok(!line.includes('\n') && line.split('|').length === 4 && line.length < 560);
@@ -231,7 +231,7 @@ test('note name of a step: no forbidden characters, never empty, maximum length'
   for (const bad of ['', '   ', '...', '/', null, undefined, '\u0000\u0001']) assert.strictEqual(P.noteFileName(bad), 'Passo');
   const long = P.noteFileName('parola '.repeat(60));
   assert.ok(long.length <= 80 && !/[. ]$/.test(long));
-  assert.strictEqual(P.noteTemplate('Hash  map\nx'), '# Hash map x\n\n## Cosa ho capito\n\n## Dubbi\n\n## Da rivedere\n');
+  assert.strictEqual(P.noteTemplate('Hash  map\nx'), '# Hash map x\n\n## What I understood\n\n## Doubts\n\n## To review\n');
 });
 
 test('next step: skips those already declared done (to be checked)', () => {
@@ -252,7 +252,7 @@ test('parseGoal: hours from STUDIO_GOAL_HOURS, default 420 if missing or invalid
 test('fattoKey and isFattoOf: minutes of 1, 2 and 3 digits, text with «min»', () => {
   const step = 'Leggi 20 min di teoria';
   const key = P.fattoKey(1, 2, step);
-  assert.strictEqual(key, '[passo: Parte 1, Settimana 2, Leggi 20 min di teoria] ');
+  assert.strictEqual(key, '[step: Part 1, Week 2, Leggi 20 min di teoria] ');
   for (const m of [5, 45, 120]) {
     const r = { type: 'fatto', area: 'a', text: P.fattoText(1, 2, step, m) };
     assert.ok(P.isFattoOf(r, 'a', key), `minuti ${m}`);
@@ -345,13 +345,13 @@ test('nextSession: rest or done for today, the first entry in the following 7 da
 
 test('fatto: optional choice at the end of the line, old lines without the field', () => {
   const entry = { date: '2026-11-09 12:00', area: 'algo', type: 'fatto', text: P.fattoText(1, 2, 'Passo | strano', 45) };
-  const base = '- 2026-11-09 12:00 | algo | fatto | [passo: Parte 1, Settimana 2, Passo / strano] 45 min';
+  const base = '- 2026-11-09 12:00 | algo | done | [step: Part 1, Week 2, Passo / strano] 45 min';
   for (const effort of [undefined, '', 'boh', 'Facile', 'facile | x']) assert.strictEqual(P.reportLine({ ...entry, effort }), base);
   assert.deepStrictEqual(P.parseFatto(entry.text), { part: 1, week: 2, text: 'Passo / strano', minutes: 45 });
   const key = P.fattoKey(1, 2, 'Passo | strano');
-  for (const effort of ['facile', 'giusto', 'difficile']) {
-    assert.strictEqual(P.reportLine({ ...entry, effort }), `${base} | ${effort}`);
-    const [r] = P.parseReports(`${base} | ${effort}`);
+  for (const [effort, word] of [['facile', 'easy'], ['giusto', 'right'], ['difficile', 'hard']]) {
+    assert.strictEqual(P.reportLine({ ...entry, effort }), `${base} | ${word}`);
+    const [r] = P.parseReports(`${base} | ${word}`);
     assert.strictEqual(P.parseFatto(r.text).effort, effort);
     assert.strictEqual(P.parseFatto(r.text).minutes, 45);
     assert.ok(P.isFattoOf(r, 'algo', key));

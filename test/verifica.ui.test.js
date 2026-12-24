@@ -97,7 +97,7 @@ for (const theme of ['light', 'dark']) {
     await waitFor('!!document.querySelector(".check-end")', 'result');
     assert.match(await text(), /Passed: 2 of 2/);
     assert.strictEqual(lines().length, 2);
-    assert.match(lines()[1], /\| verifica \| .* 2\/2 superata$/);
+    assert.match(lines()[1], /\| test \| .* 2\/2 passed$/);
     await layout('passed');
     await go('#/oggi', 'section.hero');
     assert.strictEqual(await ev('document.querySelector("section.hero .step").textContent'), 'Passo senza domande');
