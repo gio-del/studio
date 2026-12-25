@@ -1,6 +1,6 @@
 'use strict';
-// Interfaccia in Chromium headless (protocollo DevTools con il WebSocket di Node, nessuna dipendenza):
-// login, pagine, larghezza telefono, tocchi ripetuti, XSS nei file, segnalazione scritta una volta sola.
+// Interface in headless Chromium (DevTools protocol with Node's WebSocket, no dependencies):
+// login, pages, phone width, repeated taps, XSS in the files, report written only once.
 const test = require('node:test');
 const assert = require('node:assert');
 const { spawn, execFileSync } = require('node:child_process');
@@ -15,7 +15,7 @@ const CHROME = ['chromium', 'chromium-browser', 'google-chrome'].find(has);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function waitHttp(url, ms) {
-  for (const end = Date.now() + ms; Date.now() < end; await sleep(200)) { try { const r = await fetch(url); if (r.status < 500) return r; } catch { /* riprova */ } }
+  for (const end = Date.now() + ms; Date.now() < end; await sleep(200)) { try { const r = await fetch(url); if (r.status < 500) return r; } catch { /* retry */ } }
   throw new Error(`nessuna risposta da ${url}`);
 }
 function cdp(wsUrl) {
@@ -33,7 +33,7 @@ test('interface: login, pages, phone, repeated taps, XSS, report', { skip: !CHRO
   fs.writeFileSync(path.join(dir, 'obiettivi.md'), '# Obiettivi\n- imparare, 7 ore a settimana <b>x</b>\n');
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-ui-'));
   const noticesFile = path.join(tmp, 'notices.json');
-  let clock = 0; // avanti nel tempo per saltare la cache degli avvisi
+  let clock = 0; // forward in time to skip the notices cache
   const server = createServer({ now: () => Date.now() + clock, config: readConfig({ STUDIO_DIR: dir, AUTH_PASSWORD: 'segreto', PORT: '0', STUDIO_NOTICES_FILE: noticesFile, STUDIO_SESSION_URL: 'https://example.com/sessione', STUDIO_SESSION_NAME: 'tutor', HS_OBSIDIAN_VAULT: 'Il mio vault' }) });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -44,7 +44,7 @@ test('interface: login, pages, phone, repeated taps, XSS, report', { skip: !CHRO
     const gone = new Promise((r) => chrome.once("exit", r));
     chrome.kill("SIGKILL"); await gone; server.close();
     fs.rmSync(dir, { recursive: true, force: true });
-    // Chromium può scrivere ancora un attimo dopo la chiusura: la cartella temporanea non fa fallire il test
+    // Chromium may still write for a moment after closing: the temporary folder does not make the test fail
     try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 20, retryDelay: 300 }); } catch { /* stays in /tmp */ }
   });
   await waitHttp(`http://127.0.0.1:${dport}/json/version`, 60000);
