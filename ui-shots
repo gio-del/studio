@@ -1,0 +1,7 @@
+#!/bin/sh
+# Screenshots of the app's pages with invented data, for the usability review of a UI change:
+#   ./ui-shots OUTDIR      (needs Node >= 22 and chromium; no dependency to install)
+# ui-page: app public/
+set -eu
+[ $# -eq 1 ] || { echo "usage: ./ui-shots OUTDIR" >&2; exit 2; }
+exec node "$(dirname "$0")/scripts/ui-shots.js" "$1"

@@ -50,3 +50,7 @@ File format: `docs/formato.md`.
 - **System bars (Android 15)**: the page stays below the status bar and above the gesture or button bar, and the keyboard does not cover the fields. The `insets` job of `android.yml` checks it on an API 35 emulator (gestures and three buttons, light and dark theme) and saves the screenshots in the artifacts. Whoever installs it has nothing to do: the new `android-v*` Release is enough.
 
 `./ci` skips the Android part if the SDK is missing (and says so); the build runs in GitHub Actions and `ci-ok` requires it only if the PR touches `android/` or its workflows.
+
+## Screenshots for the usability review
+
+`./ui-shots OUTDIR` takes screenshots of the main screens with invented data (phone first, then 1280 wide, light and dark; at most 60 PNG). It needs Node and `chromium`. The server runs it before the pull request of a change under `public/` (header `# ui-page:`); a new page goes in the lists of `scripts/ui-shots.js`.
