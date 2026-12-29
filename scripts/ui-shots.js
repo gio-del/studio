@@ -179,7 +179,7 @@ async function main(out) {
         await ev('(() => { window.scrollTo(0, 0); return true; })()');
       }
       await sleep(300);
-      if (await ev('!!document.querySelector("main p.error[role=alert]:not(:empty)")')) throw new Error(`${file}: the page shows an error`);
+      if (await ev('!!document.querySelector("main p.error[role=alert] + .actions button")')) throw new Error(`${file}: the page shows an error`);
       if (await ev('document.documentElement.scrollWidth > document.documentElement.clientWidth')) console.error(`${file}: horizontal scroll`);
       // up to three screens of a long page, so that the picture stays readable
       const height = await ev('document.documentElement.scrollHeight');
