@@ -9,7 +9,7 @@ const { createServer, readConfig } = require('../server');
 
 const LONG = 'Donaudampfschifffahrtsgesellschaftskapitaensmuetzenhalterung';
 const TOPICS = [
-  'Distributed systems and the protocols that keep them in agreement', 'SQL', 'Operating systems', 'Computer networks',
+  'Distributed systems and the protocols behind agreement', 'SQL', 'Operating systems', 'Computer networks',
   'Algorithms and data structures', 'Security of web applications', 'Compilers', 'Linear algebra for machine learning',
   'Probability and statistics', 'Software architecture', 'Containers and orchestration', 'Functional programming',
   'Databases internals', 'Cryptography', 'Observability and incident response', 'Technical writing',
@@ -108,7 +108,7 @@ async function main(out) {
   const data = path.join(tmp, 'data');
   writeData(data);
   const notices = path.join(tmp, 'notices.json');
-  fs.writeFileSync(notices, JSON.stringify({ notices: [{ id: 'sync', text: 'Sync of the study files has stopped: the last copy is from yesterday evening', since: '2026-01-01T18:30Z' }] }));
+  fs.writeFileSync(notices, JSON.stringify({ notices: [{ id: 'sync', text: 'Sync of the study files has stopped: the last copy is from yesterday evening', since: `${new Date(Date.now() - 86400000).toISOString().slice(0, 16)}Z` }] }));
   const server = createServer({ config: readConfig({ STUDIO_DIR: data, STUDIO_NOTICES_FILE: notices, AUTH_PASSWORD: 'demo', PORT: '0', STUDIO_SESSION_URL: 'https://example.com/session', STUDIO_SESSION_NAME: 'tutor', HS_OBSIDIAN_VAULT: 'Demo' }) });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
