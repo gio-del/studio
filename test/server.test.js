@@ -1234,3 +1234,26 @@ test('the step text is compared on the first 80 characters', async (t) => {
   fs.writeFileSync(path.join(dir, 'programma', 'algoritmi.md'), `## Parte 1: A\n### Settimana 1\n- [ ] ${long} coda nuova\n`);
   assert.strictEqual((await call('POST', '/api/fatto', { area: 'algoritmi', step: { part: 1, week: 1, index: 0, text: `${long} coda vecchia` }, minutes: 5 }, c)).status, 200);
 });
+
+test('done: steps with «|», «]» or a cut at 80 characters show as to be checked, can be cancelled; old lines still match', async (t) => {
+  const { call, login, dir } = await start(t);
+  const c = await login();
+  const long = `${'a'.repeat(79)} and more`; // the cut at 80 characters ends on a space
+  const texts = ['two-sum | Two Sum | Easy', 'Read a[0] and b[1]', long, `${'b'.repeat(90)} | end`];
+  fs.writeFileSync(path.join(dir, 'programma', 'pipes.md'), `## Parte 1: A\n### Settimana 1\n${texts.map((x) => `- [ ] ${x}\n`).join('')}`);
+  const steps = async () => (await (await call('GET', '/api/area/pipes', null, c)).json()).parts[0].weeks[0].steps;
+  const next = async () => (await (await call('GET', '/api/overview', null, c)).json()).areas.find((a) => a.area === 'pipes').next;
+  for (const [index, text] of texts.entries()) {
+    const step = { part: 1, week: 1, index };
+    assert.strictEqual((await call('POST', '/api/fatto', { area: 'pipes', step, minutes: 15 }, c)).status, 200);
+    assert.strictEqual((await steps())[index].pending, 15, text);
+    assert.notStrictEqual((await next())?.text, (await steps())[index].text, text);
+    assert.deepStrictEqual(await (await call('POST', '/api/annulla', { area: 'pipes', type: 'fatto', step }, c)).json(), { ok: true }, text);
+    assert.strictEqual((await steps())[index].pending, undefined, text);
+  }
+  const stored = (x) => x.replace(/[|\]]/g, '/').slice(0, 80);
+  for (const line of [(x) => `done | [step: Part 1, Week 1, ${stored(x)}] 20 min`, (x) => `fatto | [passo: Parte 1, Settimana 1, ${stored(x)}] 20 min`]) {
+    fs.writeFileSync(path.join(dir, 'segnalazioni.md'), texts.map((x) => `- 2026-11-09 12:00 | pipes | ${line(x)}\n`).join(''));
+    assert.deepStrictEqual((await steps()).map((s) => s.pending), texts.map(() => 20));
+  }
+});
